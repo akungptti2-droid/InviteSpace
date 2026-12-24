@@ -1,0 +1,111 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-serif: 'Cormorant Garamond', Georgia, serif;
+    --font-playfair: 'Playfair Display', Georgia, serif;
+    --font-cinzel: 'Cinzel', Georgia, serif;
+
+    --color-ivory: #FAF8F4;
+    --color-linen: #F2EDE4;
+    --color-sand: #E6DDD0;
+    --color-ink: #1C1917;
+    --color-muted: #686057;
+    --color-gold: #B88E4A;
+    --color-gold-dark: #967032;
+    --color-forest: #1D352D;
+    --color-rose: #B86B77;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        background-color: var(--color-ivory);
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+}
+
+.font-editorial {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.font-playfair {
+    font-family: 'Playfair Display', Georgia, serif;
+}
+
+.font-cinzel {
+    font-family: 'Cinzel', Georgia, serif;
+}
+
+/* Custom animations */
+@keyframes floatSlow {
+    0%, 100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+@keyframes floatDelayed {
+    0%, 100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-7px);
+    }
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-float-slow {
+    animation: floatSlow 6s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+    animation: floatDelayed 7s ease-in-out 1.2s infinite;
+}
+
+.animate-fade-up {
+    animation: fadeInUp 0.65s ease-out both;
+}
+
+/* Hide scrollbars cleanly on horizontal pill bars */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* Subtle linen grain overlay */
+.grain-surface {
+    background-image: radial-gradient(rgba(28, 25, 23, 0.04) 1px, transparent 0);
+    background-size: 24px 24px;
+}
+
+/* Phone bezel shadow */
+.phone-shadow {
+    box-shadow: 0 24px 55px -18px rgba(28, 25, 23, 0.22), 0 8px 20px -10px rgba(184, 142, 74, 0.16);
+}

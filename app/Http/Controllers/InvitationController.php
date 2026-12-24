@@ -1,0 +1,214 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Invitation;
+use App\Models\RsvpWish;
+use App\Models\Theme;
+use App\Services\QrCodeSvgService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class InvitationController extends Controller
+{
+    public function show(Request $request, Invitation $invitation): View|Response
+    {
+        $invitation->load(['theme.category', 'theme.package', 'order.package', 'galleries']);
+
+        $isOwnerOrAdmin = $request->user() && (
+            $request->user()->isAdmin()
+            || ($invitation->order && $invitation->order->user_id === $request->user()->id)
+        );
+
+        if (! $invitation->isAccessiblePublicly() && ! $isOwnerOrAdmin) {
+            return response()->view('invitation.expired', compact('invitation'), 410);
+        }
+
+        if (! $isOwnerOrAdmin) {
+            $invitation->increment('views_count');
+        }
+
+        $theme = $invitation->theme;
+        $package = $invitation->effectivePackage();
+
+        $guestName = trim((string) $request->query('to', 'Bapak/Ibu/Saudara/i'));
+        if ($guestName === '') {
+            $guestName = 'Bapak/Ibu/Saudara/i';
+        }
+
+        $wishes = $invitation->approvedWishes()->take(50)->get();
+        $rsvpStats = [
+            'total' => $invitation->rsvpWishes()->count(),
+            'hadir' => $invitation->rsvpWishes()->where('attendance', 'hadir')->count(),
+            'tidak_hadir' => $invitation->rsvpWishes()->where('attendance', 'tidak_hadir')->count(),
+            'ragu' => $invitation->rsvpWishes()->where('attendance', 'ragu')->count(),
+        ];
+
+        $groomName = $invitation->groom_name;
+        $brideName = $invitation->bride_name;
+        $musicCatalog = Theme::musicCatalog();
+        $music = $invitation->resolvedMusicProfile();
+
+        return view('demo.show', [
+            'mode' => 'client',
+            'invitation' => $invitation,
+            'package' => $package,
+            'theme' => $theme,
+            'guestName' => $guestName,
+            'wishes' => $wishes,
+            'rsvpStats' => $rsvpStats,
+            'groomName' => $groomName,
+            'brideName' => $brideName,
+            'musicCatalog' => $musicCatalog,
+            'activeMusic' => $music,
+        ]);
+    }
+
+    public function storeRsvp(Request $request, Invitation $invitation): JsonResponse|RedirectResponse
+    {
+        if (! $invitation->isAccessiblePublicly()) {
+            return $request->expectsJson()
+                ? response()->json(['message' => 'Masa aktif undangan telah berakhir.'], 410)
+                : back()->withErrors(['rsvp' => 'Masa aktif undangan telah berakhir.']);
+        }
+
+        $package = $invitation->effectivePackage();
+        if ($package && ! $package->allow_rsvp) {
+            return $request->expectsJson()
+                ? response()->json(['message' => 'Fitur RSVP tidak aktif pada paket ini.'], 403)
+                : back()->withErrors(['rsvp' => 'Fitur RSVP tidak aktif pada paket ini.']);
+        }
+
+        // Honeypot check (bot protection)
+        if (filled($request->input('website'))) {
+            return $request->expectsJson()
+                ? response()->json(['status' => 'ok'], 201)
+                : back();
+        }
+
+        $validated = $request->validate([
+            'guest_name' => ['required', 'string', 'max:100'],
+            'attendance' => ['required', 'in:hadir,tidak_hadir,ragu'],
+            'guest_count' => ['required', 'integer', 'min:1', 'max:10'],
+            'message' => ['required', 'string', 'max:500'],
+        ], [
+            'guest_name.required' => 'Mohon tuliskan nama Anda.',
+            'message.required' => 'Mohon tuliskan ucapan & doa untuk mempelai.',
+        ]);
+
+        // Duplicate prevention within last 5 minutes
+        $isDuplicate = RsvpWish::where('invitation_id', $invitation->id)
+            ->where('guest_name', $validated['guest_name'])
+            ->where('message', $validated['message'])
+            ->where('created_at', '>=', now()->subMinutes(5))
+            ->exists();
+
+        if ($isDuplicate) {
+            $msg = 'Ucapan serupa baru saja dikirim. Terima kasih atas konfirmasi Anda.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->withErrors(['message' => $msg]);
+        }
+
+        $ipHash = hash('sha256', (string) $request->ip() . config('app.key'));
+        $isApproved = ! $invitation->moderate_wishes;
+
+        $wish = RsvpWish::create([
+            'invitation_id' => $invitation->id,
+            'theme_id' => $invitation->theme_id,
+            'guest_name' => $validated['guest_name'],
+            'attendance' => $validated['attendance'],
+            'guest_count' => $validated['guest_count'],
+            'message' => $validated['message'],
+            'is_approved' => $isApproved,
+            'ip_hash' => $ipHash,
+        ]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'status' => 'ok',
+                'pending_moderation' => ! $isApproved,
+                'wish' => [
+                    'id' => $wish->id,
+                    'guest_name' => $wish->guest_name,
+                    'attendance' => $wish->attendance,
+                    'attendance_label' => $wish->attendance_label,
+                    'guest_count' => $wish->guest_count,
+                    'message' => $wish->message,
+                    'created_at' => $wish->created_at->diffForHumans(),
+                ],
+                'stats' => [
+                    'total' => $invitation->rsvpWishes()->count(),
+                    'hadir' => $invitation->rsvpWishes()->where('attendance', 'hadir')->count(),
+                    'tidak_hadir' => $invitation->rsvpWishes()->where('attendance', 'tidak_hadir')->count(),
+                    'ragu' => $invitation->rsvpWishes()->where('attendance', 'ragu')->count(),
+                ],
+            ], 201);
+        }
+
+        $flash = $isApproved
+            ? 'Terima kasih! Ucapan dan konfirmasi kehadiran Anda telah tersimpan.'
+            : 'Terima kasih! Konfirmasi Anda tersimpan dan ucapan menunggu persetujuan mempelai.';
+
+        return back()->with('rsvp_success', $flash);
+    }
+
+    public function qr(Request $request, Invitation $invitation, QrCodeSvgService $qrService): Response
+    {
+        $url = route('invitations.show', $invitation);
+        $size = min(max((int) $request->query('size', 280), 120), 640);
+        $svg = $qrService->generateSvg($url, $size);
+
+        $headers = [
+            'Content-Type' => 'image/svg+xml; charset=utf-8',
+            'Cache-Control' => 'public, max-age=3600',
+        ];
+
+        if ($request->boolean('download')) {
+            $headers['Content-Disposition'] = 'attachment; filename="qr-' . $invitation->slug . '.svg"';
+        }
+
+        return response($svg, 200, $headers);
+    }
+
+    public function exportCsv(Request $request, Invitation $invitation): StreamedResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user && ($user->isAdmin() || ($invitation->order && $invitation->order->user_id === $user->id)),
+            403
+        );
+
+        $filename = 'rekap-rsvp-' . $invitation->slug . '.csv';
+        $wishes = $invitation->rsvpWishes()->orderBy('created_at')->get();
+
+        return response()->streamDownload(function () use ($wishes): void {
+            $out = fopen('php://output', 'w');
+            // UTF-8 BOM so Microsoft Excel reads Indonesian characters properly
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['No', 'Nama Tamu', 'Status Kehadiran', 'Jumlah Tamu', 'Ucapan & Doa', 'Tampil Publik', 'Waktu Kirim']);
+
+            foreach ($wishes as $idx => $wish) {
+                fputcsv($out, [
+                    $idx + 1,
+                    $wish->guest_name,
+                    $wish->attendance_label,
+                    $wish->guest_count,
+                    $wish->message,
+                    $wish->is_approved ? 'Ya' : 'Menunggu/Disembunyikan',
+                    $wish->created_at?->timezone('Asia/Jakarta')->format('Y-m-d H:i') . ' WIB',
+                ]);
+            }
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+}
+
