@@ -34,18 +34,25 @@
     $coverPhoto = ($isClient && $invitation->galleries->isNotEmpty())
         ? $invitation->galleries->first()->url
         : ($theme->thumbnail_image ?: '/images/real/couple-bouquet.jpg');
-    $groomPhoto = '/images/real/groom-portrait.jpg';
-    $bridePhoto = match (true) {
-        $isAdat || $isIslamic => '/images/real/indo-bride-headpiece.jpg',
-        $theme->artwork_style === '3d-glasshouse' => '/images/real/indo-bride-white.jpg',
-        $theme->artwork_style === 'minimalist-mono' => '/images/real/bride-portrait.jpg',
-        default => '/images/real/indo-bride-white.jpg',
-    };
-    $venuePhoto = match (true) {
-        $theme->category->slug === 'elegan-luxury' => '/images/real/luxury-ballroom.jpg',
-        $isAdat => '/images/real/floral-venue.jpg',
-        default => '/images/real/reception-hall.jpg',
-    };
+
+    if ($isClient) {
+        $groomPhoto = '/images/real/groom-portrait.jpg';
+        $bridePhoto = match (true) {
+            $isAdat || $isIslamic => '/images/real/indo-bride-headpiece.jpg',
+            $theme->artwork_style === '3d-glasshouse' => '/images/real/indo-bride-white.jpg',
+            $theme->artwork_style === 'minimalist-mono' => '/images/real/bride-portrait.jpg',
+            default => '/images/real/indo-bride-white.jpg',
+        };
+        $venuePhoto = match (true) {
+            $theme->category->slug === 'elegan-luxury' => '/images/real/luxury-ballroom.jpg',
+            $isAdat => '/images/real/floral-venue.jpg',
+            default => '/images/real/reception-hall.jpg',
+        };
+    } else {
+        $groomPhoto = null;
+        $bridePhoto = null;
+        $venuePhoto = null;
+    }
 
     if ($isClient && $invitation->galleries->isNotEmpty()) {
         $galleryPhotos = $invitation->galleries->take($photoLimit)->map(fn ($g) => [
@@ -53,23 +60,7 @@
             'caption' => $g->caption ?: 'Momen Spesial ' . $displayCouple,
         ])->values()->all();
     } else {
-        $galleryPhotos = [
-            ['src' => $coverPhoto, 'caption' => 'Momen Spesial ' . $displayCouple],
-            ['src' => '/images/real/couple-bouquet.jpg', 'caption' => 'Buket & Detail Gaun Pengantin'],
-            ['src' => '/images/real/indo-bride-white.jpg', 'caption' => 'Pesona Busana Pengantin'],
-            ['src' => '/images/real/couple-classic.jpg', 'caption' => 'Potret Editorial Monokrom'],
-            ['src' => '/images/real/couple-garden.jpg', 'caption' => 'Cahaya Senja di Taman'],
-            ['src' => '/images/real/dark-rings.jpg', 'caption' => 'Simbol Ikatan Janji Suci'],
-        ];
-        $seen = [];
-        $uniqueGallery = [];
-        foreach ($galleryPhotos as $gp) {
-            if (! isset($seen[$gp['src']])) {
-                $seen[$gp['src']] = true;
-                $uniqueGallery[] = $gp;
-            }
-        }
-        $galleryPhotos = array_slice($uniqueGallery, 0, $photoLimit);
+        $galleryPhotos = [];
     }
 
     $locations = ($isClient && ! empty($invitation->locations_json))
@@ -95,9 +86,9 @@
     $loveStories = ($isClient && ! empty($invitation->love_story_json))
         ? $invitation->love_story_json
         : [
-            ['year' => '2022 • Awal Pertemuan', 'img' => '/images/real/couple-garden.jpg', 'text' => 'Dipertemukan secara tak terduga dalam sebuah proyek kolaborasi kreatif, obrolan hangat yang berubah menjadi rasa nyaman.'],
-            ['year' => '2024 • Lamaran & Komitmen', 'img' => '/images/real/dark-rings.jpg', 'text' => 'Melewati suka dan duka bersama, saling menguatkan dalam doa hingga akhirnya mengikat komitmen di hadapan kedua keluarga.'],
-            ['year' => '2026 • Menuju Pelaminan', 'img' => $coverPhoto, 'text' => 'Dengan restu penuh orang tua dan keluarga besar, kami siap mengucap janji suci dan memulai lembaran hidup baru selamanya.'],
+            ['year' => '2022 • Awal Pertemuan', 'text' => 'Dipertemukan secara tak terduga dalam sebuah proyek kolaborasi kreatif, obrolan hangat yang berubah menjadi rasa nyaman.'],
+            ['year' => '2024 • Lamaran & Komitmen', 'text' => 'Melewati suka dan duka bersama, saling menguatkan dalam doa hingga akhirnya mengikat komitmen di hadapan kedua keluarga.'],
+            ['year' => '2026 • Menuju Pelaminan', 'text' => 'Dengan restu penuh orang tua dan keluarga besar, kami siap mengucap janji suci dan memulai lembaran hidup baru selamanya.'],
         ];
 
     $bankAccounts = ($isClient && ! empty($invitation->bank_accounts_json))
@@ -301,10 +292,17 @@
             <div class="mt-8 space-y-6">
                 {{-- Groom Card with Real Portrait --}}
                 <div class="p-6 rounded-3xl border" style="background-color: {{ $theme->bg_color }}; border-color: {{ $surfaceBorder }};">
-                    <div class="w-36 h-44 mx-auto rounded-t-full rounded-b-2xl overflow-hidden border-2 shadow-lg"
-                         style="border-color: {{ $theme->accent_color }};">
-                        <img src="{{ $groomPhoto }}" alt="Mempelai Pria {{ $groomName }}" class="w-full h-full object-cover object-top">
-                    </div>
+                        <div class="w-36 h-44 mx-auto rounded-t-full rounded-b-2xl overflow-hidden border-2 shadow-lg"
+                             style="border-color: {{ $theme->accent_color }};">
+                            @if ($groomPhoto)
+                                <img src="{{ $groomPhoto }}" alt="Mempelai Pria {{ $groomName }}" class="w-full h-full object-cover object-top">
+                            @else
+                                <div class="w-full h-full flex items-center justify-center font-bold text-4xl leading-none"
+                                     style="background-color: {{ $theme->accent_color }}; color: #FFFFFF;">
+                                    {{ strtoupper(substr($groomName, 0, 1) . substr($brideName, 0, 1)) }}
+                                </div>
+                            @endif
+                        </div>
                     <span class="inline-block mt-4 text-[10px] uppercase tracking-[0.2em] font-semibold" style="color: {{ $theme->accent_color }};">Mempelai Pria</span>
                     <h3 class="{{ $fontClass }} text-3xl font-semibold mt-1">{{ $groomFullName }}</h3>
                     <p class="text-xs mt-2 leading-relaxed" style="color: {{ $mutedColor }};">
@@ -320,10 +318,17 @@
 
                 {{-- Bride Card with Real Portrait --}}
                 <div class="p-6 rounded-3xl border" style="background-color: {{ $theme->bg_color }}; border-color: {{ $surfaceBorder }};">
-                    <div class="w-36 h-44 mx-auto rounded-t-full rounded-b-2xl overflow-hidden border-2 shadow-lg"
-                         style="border-color: {{ $theme->accent_color }};">
-                        <img src="{{ $bridePhoto }}" alt="Mempelai Wanita {{ $brideName }}" class="w-full h-full object-cover object-top">
-                    </div>
+                        <div class="w-36 h-44 mx-auto rounded-t-full rounded-b-2xl overflow-hidden border-2 shadow-lg"
+                             style="border-color: {{ $theme->accent_color }};">
+                            @if ($bridePhoto)
+                                <img src="{{ $bridePhoto }}" alt="Mempelai Wanita {{ $brideName }}" class="w-full h-full object-cover object-top">
+                            @else
+                                <div class="w-full h-full flex items-center justify-center font-bold text-4xl leading-none"
+                                     style="background-color: {{ $theme->accent_color }}; color: #FFFFFF;">
+                                    {{ strtoupper(substr($groomName, 0, 1) . substr($brideName, 0, 1)) }}
+                                </div>
+                            @endif
+                        </div>
                     <span class="inline-block mt-4 text-[10px] uppercase tracking-[0.2em] font-semibold" style="color: {{ $theme->accent_color }};">Mempelai Wanita</span>
                     <h3 class="{{ $fontClass }} text-3xl font-semibold mt-1">{{ $brideFullName }}</h3>
                     <p class="text-xs mt-2 leading-relaxed" style="color: {{ $mutedColor }};">
@@ -341,8 +346,18 @@
         <section id="sec-event" class="reveal-block rounded-[34px] overflow-hidden border text-center"
                  style="background-color: {{ $theme->surface_color }}; border-color: {{ $surfaceBorder }};">
             {{-- Real Venue Photo Header --}}
-            <div class="h-44 relative overflow-hidden">
-                <img src="{{ $venuePhoto }}" alt="{{ $theme->event_venue }}" class="w-full h-full object-cover">
+            <div class="h-44 relative overflow-hidden"
+                 style="background-color: {{ $theme->bg_color }};">
+                @if ($venuePhoto)
+                    <img src="{{ $venuePhoto }}" alt="{{ $theme->event_venue }}" class="w-full h-full object-cover">
+                @else
+                    <div class="w-full h-full flex items-center justify-center">
+                        <span class="text-xs uppercase tracking-widest font-bold"
+                              style="color: {{ $theme->accent_color }};">
+                            {{ strtoupper(substr($theme->event_venue, 0, 1) . substr($theme->event_venue, -1)) }}
+                        </span>
+                    </div>
+                @endif
                 <div class="absolute inset-0 bg-linear-to-t from-black/85 via-black/45 to-black/15 flex flex-col justify-end p-6 text-white text-left">
                     <p class="text-[10px] uppercase tracking-[0.25em] text-gold font-semibold drop-shadow-xs">Save The Date</p>
                     <h2 class="{{ $fontClass }} text-3xl font-semibold drop-shadow-md">Rangkaian Acara &amp; Lokasi</h2>
@@ -416,6 +431,7 @@
         </section>
 
         {{-- Section D: Real Prewedding Photo Gallery with Lightbox Zoom --}}
+        @if (count($galleryPhotos) > 0)
         <section id="sec-gallery" class="reveal-block rounded-[34px] p-6 sm:p-8 border"
                  style="background-color: {{ $theme->surface_color }}; border-color: {{ $surfaceBorder }};">
             <div class="text-center mb-6">
@@ -440,6 +456,7 @@
                 @endforeach
             </div>
         </section>
+        @endif
 
         {{-- Section E: Love Story Timeline (Feature Gated) --}}
         @if ($allowLoveStory)
@@ -602,6 +619,7 @@
     </main>
 
     {{-- Fullscreen Gallery Lightbox Modal --}}
+    @if (count($galleryPhotos) > 0)
     <div id="galleryLightbox" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 backdrop-blur-md p-4">
         <button type="button" onclick="closeLightbox()" class="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-xl flex items-center justify-center cursor-pointer">&times;</button>
         <button type="button" onclick="stepLightbox(-1)" class="absolute left-3 sm:left-6 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-lg flex items-center justify-center cursor-pointer">&#8249;</button>
@@ -611,6 +629,7 @@
         </div>
         <button type="button" onclick="stepLightbox(1)" class="absolute right-3 sm:right-6 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-lg flex items-center justify-center cursor-pointer">&#8250;</button>
     </div>
+    @endif
 
     {{-- Expandable Mini Indonesian Song Player Drawer (always mounted with real dimensions for YouTube IFrame API) --}}
     <div id="musicPlayerDrawer"
@@ -680,7 +699,9 @@
         <a href="#sec-home" class="px-2.5 py-1.5 rounded-full hover:bg-white/15 transition">Sampul</a>
         <a href="#sec-couple" class="px-2.5 py-1.5 rounded-full hover:bg-white/15 transition">Mempelai</a>
         <a href="#sec-event" class="px-2.5 py-1.5 rounded-full hover:bg-white/15 transition">Acara</a>
+        @if (count($galleryPhotos) > 0)
         <a href="#sec-gallery" class="px-2.5 py-1.5 rounded-full hover:bg-white/15 transition">Galeri</a>
+        @endif
         @if ($allowGift)
         <a href="#sec-gift" class="px-2.5 py-1.5 rounded-full hover:bg-white/15 transition">Hadiah</a>
         @endif
