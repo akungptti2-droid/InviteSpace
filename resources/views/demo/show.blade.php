@@ -290,6 +290,7 @@
             </p>
 
             <div class="mt-8 space-y-6">
+                @if ($isClient)
                 {{-- Groom Card with Real Portrait --}}
                 <div class="p-6 rounded-3xl border" style="background-color: {{ $theme->bg_color }}; border-color: {{ $surfaceBorder }};">
                         <div class="w-36 h-44 mx-auto rounded-t-full rounded-b-2xl overflow-hidden border-2 shadow-lg"
@@ -339,6 +340,51 @@
                         <span>Instagram</span> • <strong>{{ $brideHandle }}</strong>
                     </span>
                 </div>
+                @else
+                {{-- Demo Couple Frame: use the template cover once, then show both names below it. --}}
+                <div class="p-5 sm:p-7 rounded-3xl border" style="background-color: {{ $theme->bg_color }}; border-color: {{ $surfaceBorder }};">
+                    <div class="relative mx-auto w-full max-w-sm aspect-[3/4] rounded-[28px] overflow-hidden border-2 shadow-xl"
+                         style="border-color: {{ $theme->accent_color }};">
+                        <img src="{{ $coverPhoto }}" alt="Foto pasangan {{ $displayCouple }}"
+                             class="w-full h-full object-cover object-top">
+                        <div class="absolute inset-0 bg-linear-to-t from-black/65 via-transparent to-black/10"></div>
+                        <div class="absolute inset-x-0 bottom-0 p-5 sm:p-6 text-white text-center">
+                            <p class="text-[10px] uppercase tracking-[0.24em] text-white/80">{{ $theme->name }}</p>
+                            <p class="{{ $fontClass }} text-2xl sm:text-3xl font-semibold mt-1 drop-shadow-md">
+                                {{ $groomName }} <span class="italic font-normal" style="color: {{ $theme->accent_color }};">&amp;</span> {{ $brideName }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 grid grid-cols-[1fr_auto_1fr] items-start gap-3 text-center">
+                        <div class="min-w-0">
+                            <span class="inline-block text-[10px] uppercase tracking-[0.2em] font-semibold" style="color: {{ $theme->accent_color }};">Mempelai Pria</span>
+                            <h3 class="{{ $fontClass }} text-2xl sm:text-3xl font-semibold mt-1 break-words">{{ $groomFullName }}</h3>
+                            <p class="text-xs mt-2 leading-relaxed" style="color: {{ $mutedColor }};">
+                                <strong style="color: {{ $theme->text_color }};">{{ $groomParents }}</strong>
+                            </p>
+                            <span class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border max-w-full"
+                                  style="border-color: {{ $surfaceBorder }}; color: {{ $mutedColor }};">
+                                <span>Instagram</span> • <strong class="truncate">{{ $groomHandle }}</strong>
+                            </span>
+                        </div>
+
+                        <div class="{{ $fontClass }} text-3xl sm:text-4xl italic font-light pt-5" style="color: {{ $theme->accent_color }};">&amp;</div>
+
+                        <div class="min-w-0">
+                            <span class="inline-block text-[10px] uppercase tracking-[0.2em] font-semibold" style="color: {{ $theme->accent_color }};">Mempelai Wanita</span>
+                            <h3 class="{{ $fontClass }} text-2xl sm:text-3xl font-semibold mt-1 break-words">{{ $brideFullName }}</h3>
+                            <p class="text-xs mt-2 leading-relaxed" style="color: {{ $mutedColor }};">
+                                <strong style="color: {{ $theme->text_color }};">{{ $brideParents }}</strong>
+                            </p>
+                            <span class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border max-w-full"
+                                  style="border-color: {{ $surfaceBorder }}; color: {{ $mutedColor }};">
+                                <span>Instagram</span> • <strong class="truncate">{{ $brideHandle }}</strong>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                @endif
             </div>
         </section>
 
