@@ -641,8 +641,11 @@ class InviteSpaceSeeder extends Seeder
             ],
         ];
 
+        $media = json_decode(file_get_contents(resource_path('data/template-media.json')), true, flags: JSON_THROW_ON_ERROR);
+        $covers = array_column($media, 'cover_path', 'code');
         $seededThemes = [];
         foreach ($themesData as $item) {
+            $item['thumbnail_image'] = $this->resolveCover($covers[$item['code']] ?? null, $item['thumbnail_image']);
             $categoryId = $categories[$item['category']]->id;
             $packageId = $packages[$item['package']]->id;
             unset($item['category'], $item['package']);
@@ -886,5 +889,19 @@ class InviteSpaceSeeder extends Seeder
                 Faq::create($faq);
             }
         }
+    }
+
+    private function resolveCover(?string $cover, string $fallback): string
+    {
+        if ($cover !== null) {
+            foreach (['webp', 'png', 'jpg'] as $extension) {
+                $path = dirname($cover).'/cover.'.$extension;
+                if (is_file(public_path($path))) {
+                    return $path;
+                }
+            }
+        }
+
+        return $fallback;
     }
 }

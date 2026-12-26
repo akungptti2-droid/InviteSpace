@@ -10,7 +10,15 @@
     $firstPartner = $coupleParts[0] ?? 'Ardi';
     $secondPartner = $coupleParts[1] ?? 'Nabila';
     $initials = strtoupper(substr($firstPartner, 0, 1) . ' & ' . substr($secondPartner, 0, 1));
-    $photo = $theme->thumbnail_image ?: '/images/real/couple-bouquet.jpg';
+    $versioned = static function (string $path): string {
+        if (!str_starts_with($path, '/images/')) {
+            return $path;
+        }
+        $file = public_path(ltrim($path, '/'));
+        return file_exists($file) && is_file($file) ? $path.'?v='.filemtime($file) : $path;
+    };
+    $photo = $versioned($theme->thumbnail_image ?: '/images/real/couple-bouquet.jpg');
+    $texture = $versioned(config('invitespace.artwork_textures')[$theme->artwork_style] ?? '');
 
     // Determine authentic layout archetype per theme style (just like real our-wedding.link templates!)
     $layoutType = match ($theme->artwork_style) {
@@ -28,9 +36,9 @@
 
         {{-- Subtle textured background image layer for ivory/islamic/terracotta --}}
         @if ($theme->artwork_style === 'photo-ivory')
-            <img src="/images/themes/minimalist-ivory.jpg" alt="" class="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none">
+            <img src="{{ $texture }}" alt="" class="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none">
         @elseif ($theme->artwork_style === 'islamic-madinah')
-            <img src="/images/themes/islamic-arch.jpg" alt="" class="absolute inset-0 w-full h-full object-cover opacity-40 pointer-events-none">
+            <img src="{{ $texture }}" alt="" class="absolute inset-0 w-full h-full object-cover opacity-40 pointer-events-none">
         @elseif ($theme->artwork_style === '3d-glasshouse')
             <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(180deg, #E3F1EA 0%, #F7FBF9 55%, #DFEEE6 100%);"></div>
         @elseif ($theme->artwork_style === 'floral-watercolor')
@@ -85,7 +93,7 @@
          style="background-color: {{ $theme->bg_color }}; color: {{ $theme->text_color }};">
 
         @if ($theme->artwork_style === 'vintage-parchment')
-            <img src="/images/themes/terracotta-arch.jpg" alt="" class="absolute inset-0 w-full h-full object-cover opacity-35 pointer-events-none">
+            <img src="{{ $texture }}" alt="" class="absolute inset-0 w-full h-full object-cover opacity-35 pointer-events-none">
         @endif
 
         <div class="relative z-10 border h-full w-full flex flex-col justify-between p-2.5 sm:p-3"

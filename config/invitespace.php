@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'artwork_textures' => [
+        'photo-ivory' => '/images/themes/minimalist-ivory.jpg',
+        'islamic-madinah' => '/images/themes/islamic-arch.jpg',
+        'vintage-parchment' => '/images/themes/terracotta-arch.jpg',
+    ],
+
     'name' => 'InviteSpace',
     'tagline' => 'Satu Tautan untuk Hari Bahagia',
     'whatsapp_number' => env('INVITESPACE_WHATSAPP', '6281234567890'),
@@ -24,4 +30,3 @@ return [
         'up',
     ],
 ];
-
