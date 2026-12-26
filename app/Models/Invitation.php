@@ -149,19 +149,14 @@ class Invitation extends Model
     public function resolvedMusicProfile(): array
     {
         $catalog = Theme::musicCatalog();
-        $preset = $this->music_preset;
 
-        if ($preset && isset($catalog[$preset])) {
-            $track = $catalog[$preset];
-            if ($track['type'] === 'youtube' && ! $this->allow_youtube_music) {
-                $synthKey = $track['synth_preset'] ?? 'canon-in-d';
-
-                return $catalog[$synthKey] ?? $catalog['canon-in-d'];
-            }
-
-            return $track;
+        // 1. Prioritas mutlak: musik dikunci 1-ke-1 per template (kolom themes.music_preset).
+        $themePreset = $this->theme?->music_preset;
+        if (filled($themePreset) && isset($catalog[$themePreset])) {
+            return $catalog[$themePreset];
         }
 
+        // 2. Fallback untuk undangan lama yang belum dikunci musik template-nya.
         $themeCategory = $this->theme?->category?->slug;
 
         return $themeCategory === 'adat-tradisional'

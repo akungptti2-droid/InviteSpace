@@ -136,6 +136,7 @@ class DashboardController extends Controller
             'is_featured' => false,
             'is_new' => true,
             'is_active' => true,
+            'music_preset' => 'akad-payung-teduh',
         ]);
 
         return back()->with('dashboard_success', 'Tema baru "' . $validated['name'] . '" berhasil ditambahkan ke katalog InviteSpace!');

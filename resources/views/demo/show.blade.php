@@ -638,40 +638,12 @@
             </div>
         </div>
 
-        {{-- Playlist Switcher (works on mobile & desktop) --}}
-        <div class="mt-2.5">
-            <select id="drawerMusicSelect"
-                    onchange="changeWeddingTrack(this.value)"
-                    aria-label="Pilih Lagu Pernikahan Indonesia"
-                    class="w-full px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-ivory text-[11px] font-medium focus:outline-none cursor-pointer">
-                @foreach ($musicGroups as $groupLabel => $tracks)
-                    <optgroup label="{{ $groupLabel }}" class="text-ink font-semibold">
-                        @foreach ($tracks as $presetKey => $track)
-                            <option value="{{ $presetKey }}" class="text-ink" {{ $music['preset'] === $presetKey ? 'selected' : '' }}>
-                                ♫ {{ $track['title'] }} — {{ $track['artist'] }}
-                            </option>
-                        @endforeach
-                    </optgroup>
-                @endforeach
-            </select>
-        </div>
-
-        {{-- Prev / Play / Next + Volume --}}
-        <div class="mt-2.5 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5">
-                <button type="button" onclick="weddingPlayer.prevTrack()" title="Lagu Sebelumnya"
-                        class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-ivory text-xs flex items-center justify-center cursor-pointer transition">
-                    ⏮
-                </button>
-                <button type="button" id="drawerPlayBtn" onclick="toggleWeddingMusic()" title="Putar / Jeda"
-                        class="px-3.5 h-8 rounded-full bg-gold hover:bg-white text-ink font-bold text-[11px] flex items-center justify-center cursor-pointer transition">
-                    ▶ Putar
-                </button>
-                <button type="button" onclick="weddingPlayer.nextTrack()" title="Lagu Berikutnya"
-                        class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-ivory text-xs flex items-center justify-center cursor-pointer transition">
-                    ⏭
-                </button>
-            </div>
+        {{-- Pemutar lagu tetap 1 per template (tidak ada switcher ganti lagu) --}}
+        <div class="mt-2.5 flex items-center justify-center gap-2">
+            <button type="button" id="drawerPlayBtn" onclick="toggleWeddingMusic()" title="Putar / Jeda Lagu"
+                    class="px-3.5 h-8 rounded-full bg-gold hover:bg-white text-ink font-bold text-[11px] flex items-center justify-center cursor-pointer transition">
+                ▶ Putar
+            </button>
             <label class="flex items-center gap-1.5 text-[10px] text-ivory/75">
                 <span>🔊</span>
                 <input type="range" min="0" max="100" value="80"
@@ -741,7 +713,7 @@
                 drawer.classList.toggle('translate-y-0', musicDrawerOpen);
             }
             if (toggleBtn) {
-                toggleBtn.textContent = musicDrawerOpen ? 'Tutup ▾' : 'Ganti Lagu ▴';
+                toggleBtn.textContent = musicDrawerOpen ? 'Tutup ▾' : 'Buka ▾';
             }
         }
 
@@ -807,7 +779,6 @@
         });
 
         function toggleWeddingMusic() { weddingPlayer.toggle(); }
-        function changeWeddingTrack(preset) { weddingPlayer.setPreset(preset, true); }
 
         // 1. Open Cover Animation & Auto-Start Theme Wedding Music
         function openInvitation() {

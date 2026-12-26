@@ -18,6 +18,7 @@ class Theme extends Model
         'badge',
         'artwork_style',
         'thumbnail_image',
+        'music_preset',
         'bg_color',
         'surface_color',
         'accent_color',
@@ -296,14 +297,12 @@ class Theme extends Model
     {
         $catalog = self::musicCatalog();
 
-        if ($this->artwork_style === 'game-pixel') {
-            return $catalog['kita-bikin-romantis-maliq'];
+        // 1. Prioritas mutlak: musik yang dikunci 1-ke-1 per template di kolom DB.
+        if (filled($this->music_preset) && isset($catalog[$this->music_preset])) {
+            return $catalog[$this->music_preset];
         }
 
-        if ($this->artwork_style === '3d-glasshouse') {
-            return $catalog['penjaga-hati-nadhif'];
-        }
-
+        // 2. Fallback untuk data lama yang belum diisi music_preset: pilih per kategori.
         $categorySlug = $this->category?->slug ?? 'minimalis';
 
         $presetKey = match ($categorySlug) {
