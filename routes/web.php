@@ -55,13 +55,16 @@ Route::middleware('auth')->prefix('dashboard')->name('dashboard.')->group(functi
     Route::delete('/wishes/{wish}', [DashboardController::class, 'deleteWish'])->name('wishes.destroy');
     Route::get('/invitations/{invitation:slug}/export-csv', [InvitationController::class, 'exportCsv'])->name('invitations.export-csv');
 
+    Route::patch('/invitations/{invitation:slug}', [DashboardController::class, 'updateInvitation'])->name('invitations.update');
+    Route::post('/invitations/{invitation:slug}/gallery', [DashboardController::class, 'uploadGallery'])->name('invitations.gallery.store');
+
     // Aksi Khusus Admin
     Route::middleware('role:admin')->group(function (): void {
         Route::post('/themes', [DashboardController::class, 'storeTheme'])->name('themes.store');
         Route::patch('/themes/{theme:slug}/toggle', [DashboardController::class, 'toggleThemeStatus'])->name('themes.toggle');
         Route::patch('/orders/{order}/status', [DashboardController::class, 'updateOrderStatus'])->name('orders.status');
         Route::post('/invitations', [DashboardController::class, 'storeInvitation'])->name('invitations.store');
-        Route::post('/invitations/{invitation:slug}/gallery', [DashboardController::class, 'uploadGallery'])->name('invitations.gallery.store');
+        Route::patch('/invitations/{invitation:slug}/package', [DashboardController::class, 'upgradeInvitation'])->name('invitations.upgrade');
         Route::delete('/galleries/{gallery}', [DashboardController::class, 'deleteGalleryPhoto'])->name('galleries.destroy');
     });
 });

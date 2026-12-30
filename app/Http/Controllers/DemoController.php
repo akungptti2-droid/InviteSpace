@@ -14,7 +14,8 @@ class DemoController extends Controller
     public function show(Request $request, Theme $theme): View
     {
         $theme->load(['category', 'package']);
-        $guestName = trim((string) $request->query('to', 'Bapak/Ibu/Saudara/i'));
+        $plan = $theme->minimumPlan();
+        $guestName = $plan['personal'] && is_string($request->query('to')) ? trim($request->query('to')) : '';
         if ($guestName === '') {
             $guestName = 'Bapak/Ibu/Saudara/i';
         }
@@ -43,6 +44,8 @@ class DemoController extends Controller
             'musicCatalog'
         ) + [
             'mode' => 'demo',
+            'plan' => $plan,
+            'preview' => true,
             'invitation' => null,
             'package' => null,
             'activeMusic' => $theme->music_profile,
@@ -60,7 +63,7 @@ class DemoController extends Controller
         $validated = $request->validate([
             'guest_name' => ['required', 'string', 'max:100'],
             'attendance' => ['required', 'in:hadir,tidak_hadir,ragu'],
-            'guest_count' => ['required', 'integer', 'min:1', 'max:10'],
+            'guest_count' => ['required', 'integer', 'min:1', 'max:'.config('packages.guests_per_response')],
             'message' => ['required', 'string', 'max:500'],
         ], [
             'guest_name.required' => 'Mohon tuliskan nama Anda.',
@@ -90,7 +93,7 @@ class DemoController extends Controller
             'guest_count' => $validated['guest_count'],
             'message' => $validated['message'],
             'is_approved' => true,
-            'ip_hash' => hash('sha256', (string) $request->ip() . config('app.key')),
+            'ip_hash' => hash('sha256', (string) $request->ip().config('app.key')),
         ]);
 
         if ($request->expectsJson()) {

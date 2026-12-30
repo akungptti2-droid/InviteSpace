@@ -20,17 +20,17 @@
 
                 <div class="space-y-2">
                     <h2 class="font-bold text-base text-ink">1. Ruang Lingkup Layanan</h2>
-                    <p>InviteSpace menyediakan layanan pembuatan undangan pernikahan digital berbasis website dengan tiga pilihan paket: <strong>Basic (Rp75.000)</strong>, <strong>Premium (Rp150.000)</strong>, dan <strong>Exclusive (Rp300.000)</strong>. Fitur, batas foto, jumlah lokasi peta, masa aktif, serta kuota revisi mengikuti spesifikasi paket yang tercantum pada halaman paket harga.</p>
+                    <p>InviteSpace menyediakan layanan pembuatan undangan pernikahan digital berbasis website dengan tiga pilihan paket. Harga, fitur dan batas penggunaan tercantum pada <a href="{{ route('home') }}#harga" class="underline">tabel perbandingan paket</a>.</p>
                 </div>
 
                 <div class="space-y-2">
                     <h2 class="font-bold text-base text-ink">2. Pemesanan, Pembayaran, dan Revisi</h2>
-                    <p>Pemesanan dilakukan melalui formulir di website dan dikonfirmasi melalui WhatsApp Business resmi InviteSpace. Pembayaran dilakukan di muka sebelum undangan diterbitkan. Website InviteSpace tidak menyimpan data kartu debit/kredit maupun PIN rekening klien. Kuota revisi berlaku 1× (Basic), 2× (Premium), dan 3× (Exclusive).</p>
+                    <p>Pemesanan dilakukan melalui formulir di website dan dikonfirmasi melalui WhatsApp Business resmi InviteSpace. Pembayaran dilakukan di muka sebelum undangan diterbitkan. Website InviteSpace tidak menyimpan data kartu debit/kredit maupun PIN rekening klien. Silakan konfirmasikan kebutuhan revisi kepada admin.</p>
                 </div>
 
                 <div class="space-y-2">
                     <h2 class="font-bold text-base text-ink">3. Masa Aktif dan Perubahan Jadwal</h2>
-                    <p>Masa aktif undangan adalah <strong>90 hari (Basic)</strong>, <strong>180 hari (Premium)</strong>, dan <strong>365 hari (Exclusive)</strong> sejak tanggal penerbitan. Apabila terjadi perubahan tanggal atau lokasi pernikahan sebelum masa aktif berakhir, klien dapat mengajukan revisi sesuai kuota paket atau penyesuaian khusus melalui layanan pelanggan.</p>
+                    <p>Masa aktif dihitung sejak undangan diterbitkan sesuai paket pilihan Anda. Apabila terjadi perubahan tanggal atau lokasi pernikahan sebelum masa aktif berakhir, klien dapat mengajukan revisi sesuai kuota paket atau penyesuaian khusus melalui layanan pelanggan.</p>
                 </div>
 
                 <div class="space-y-2">

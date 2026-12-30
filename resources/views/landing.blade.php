@@ -23,7 +23,7 @@
                     </h1>
 
                     <p class="text-base sm:text-lg text-muted leading-relaxed max-w-xl">
-                        <strong>InviteSpace</strong> menghadirkan koleksi desain undangan pernikahan digital bergaya editorial—dari Minimalis, Floral, Adat Nusantara, hingga 3D Interaktif. Dilengkapi custom nama tamu, RSVP real-time, dan amplop digital.
+                        <strong>InviteSpace</strong> menghadirkan koleksi desain undangan pernikahan digital bergaya editorial—dari Minimalis, Floral, Adat Nusantara, hingga 3D Interaktif. Semua paket dilengkapi RSVP dan buku tamu. Sapaan personal serta amplop digital tersedia sesuai paket.
                     </p>
 
                     <div class="flex flex-wrap items-center gap-3.5 pt-1">
@@ -108,7 +108,7 @@
                             </div>
                             <div class="text-left">
                                 <p class="text-xs font-bold text-ink">RSVP &amp; Ucapan Real-time</p>
-                                <p class="text-[11px] text-muted">128 tamu mengonfirmasi hadir</p>
+                                <p class="text-[11px] text-muted">Contoh konfirmasi kehadiran</p>
                             </div>
                         </div>
 
@@ -190,7 +190,7 @@
             <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="landingThemesGrid">
                 @foreach ($allPreviewThemes as $index => $theme)
                     <div class="landing-theme-item {{ $index >= 8 ? 'hidden' : '' }}" data-category="{{ $theme->category->slug }}" data-featured="{{ $index < 8 ? '1' : '0' }}">
-                        <x-theme-card :theme="$theme" :liked="in_array($theme->id, $likedThemeIds)" />
+                        <x-theme-card :viewer-tier="$viewerTier" :theme="$theme" :liked="in_array($theme->id, $likedThemeIds)" />
                     </div>
                 @endforeach
             </div>
@@ -218,15 +218,15 @@
                     </h2>
                 </div>
                 <p class="text-sm text-muted max-w-md leading-relaxed">
-                    Tak sekadar cantik dilihat, setiap desain InviteSpace dilengkapi teknologi interaktif yang memudahkan calon pengantin dan tamu undangan.
+                    Pilih fitur yang Anda perlukan dan bandingkan ketersediaannya di tabel harga.
                 </p>
             </div>
 
             @php
                 $featuresList = [
                     [
-                        'title' => 'Nama Tamu Custom Unlimited',
-                        'desc' => 'Sapa setiap tamu secara personal di sampul depan undangan tanpa batas kuota nama tamu.',
+                        'title' => 'Sapaan personal',
+                        'desc' => 'Sapa tamu dengan namanya di sampul undangan melalui tautan personal.',
                         'tag' => 'Personalisasi',
                     ],
                     [
@@ -236,12 +236,12 @@
                     ],
                     [
                         'title' => 'Amplop Digital Instan',
-                        'desc' => 'Tampilkan nomor rekening bank & e-wallet dengan fitur salin sekali klik untuk kemudahan kirim hadiah.',
-                        'tag' => 'Wedding Gift',
+                        'desc' => 'Tampilkan nomor rekening bank dengan fitur salin sekali klik untuk kemudahan kirim hadiah.',
+                        'tag' => 'Hadiah',
                     ],
                     [
                         'title' => 'Integrasi Google Maps & Kalender',
-                        'desc' => 'Navigasi langsung ke lokasi akad maupun resepsi dan pengingat otomatis ke kalender tamu.',
+                        'desc' => 'Navigasi langsung ke lokasi akad maupun resepsi melalui Google Maps.',
                         'tag' => 'Navigasi',
                     ],
                     [
@@ -250,18 +250,18 @@
                         'tag' => 'Real-time',
                     ],
                     [
-                        'title' => 'Galeri Foto & Kisah Cinta',
-                        'desc' => 'Abadikan perjalanan cinta Anda dalam linimasa romantis dan galeri foto beresolusi tinggi.',
+                        'title' => 'Galeri Foto',
+                        'desc' => 'Abadikan perjalanan cinta Anda dalam galeri foto sesuai kuota paket.',
                         'tag' => 'Editorial',
                     ],
                     [
                         'title' => 'Kirim WhatsApp Lebih Praktis',
-                        'desc' => 'Buat tautan undangan khusus dengan teks pengantar rapi siap kirim ke daftar kontak WhatsApp.',
+                        'desc' => 'Salin tautan undangan dari dasbor untuk dibagikan melalui WhatsApp.',
                         'tag' => 'Praktis',
                     ],
                     [
                         'title' => 'QR Code & Tautan Personal',
-                        'desc' => 'Setiap undangan dilengkapi tautan personal dan QR Code SVG siap cetak (min. 2×2 cm).',
+                        'desc' => 'Bagikan kode QR undangan. Tautan personal tersedia pada paket yang mendukungnya.',
                         'tag' => 'Praktis',
                     ],
                 ];
@@ -315,7 +315,7 @@
                     <span class="font-editorial text-5xl font-bold text-gold/30">03</span>
                     <h3 class="text-lg font-bold text-ink mt-2">Sebarkan Link Personal</h3>
                     <p class="text-sm text-muted mt-2 leading-relaxed">
-                        Undangan aktif dan siap dibagikan ke kerabat serta sahabat melalui WhatsApp lengkap dengan nama tamu masing-masing.
+                        Undangan aktif dan siap dibagikan ke kerabat serta sahabat melalui WhatsApp.
                     </p>
                 </div>
             </div>
@@ -333,62 +333,67 @@
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-                @foreach ($packages as $package)
-                    <div class="rounded-3xl p-7 flex flex-col justify-between transition-all duration-300 relative {{ $package->is_popular ? 'bg-forest text-ivory shadow-2xl ring-2 ring-gold lg:-translate-y-2' : 'bg-white text-ink border border-sand hover:border-gold hover:shadow-lg' }}">
-                        <div>
-                            <div class="flex items-center justify-between gap-2">
-                                <h3 class="font-editorial text-2xl font-bold {{ $package->is_popular ? 'text-white' : 'text-ink' }}">
-                                    {{ $package->name }}
-                                </h3>
-                                @if ($package->badge)
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider {{ $package->is_popular ? 'bg-gold text-ink' : 'bg-linen text-gold-dark' }}">
-                                        {{ $package->badge }}
-                                    </span>
-                                @endif
-                            </div>
-
-                            <p class="text-xs mt-2 leading-relaxed {{ $package->is_popular ? 'text-ivory/75' : 'text-muted' }}">
-                                {{ $package->tagline }}
-                            </p>
-
-                            <div class="mt-6 pb-6 border-b {{ $package->is_popular ? 'border-white/15' : 'border-linen' }}">
-                                @if ($package->formatted_original_price)
-                                    <span class="text-xs line-through {{ $package->is_popular ? 'text-ivory/50' : 'text-muted/70' }}">
-                                        {{ $package->formatted_original_price }}
-                                    </span>
-                                @endif
-                                <div class="flex items-baseline gap-1 mt-0.5">
-                                    <span class="text-3xl font-bold tracking-tight">{{ $package->formatted_price }}</span>
-                                    <span class="text-xs {{ $package->is_popular ? 'text-ivory/70' : 'text-muted' }}">/ sekali bayar</span>
-                                </div>
-                            </div>
-
-                            <ul class="mt-6 space-y-3 text-xs sm:text-[13px]">
-                                @foreach (($package->features ?? []) as $feature)
-                                    <li class="flex items-start gap-2.5">
-                                        <svg class="w-4 h-4 shrink-0 mt-0.5 {{ $package->is_popular ? 'text-gold' : 'text-forest' }}" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
-                                        </svg>
-                                        <span class="{{ $package->is_popular ? 'text-ivory/90' : 'text-ink/85' }}">{{ $feature }}</span>
-                                    </li>
+            <div class="rounded-3xl border border-sand bg-white shadow-sm overflow-x-auto">
+                <table class="w-full min-w-[690px] text-left text-sm text-ink">
+                    <caption class="sr-only">Perbandingan harga, masa aktif dan fitur paket InviteSpace</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col" class="sticky left-0 bg-white p-4 sm:p-6">Per undangan</th>
+                            @foreach ($packages as $package)
+                                <th scope="col" class="p-5 w-1/4 align-bottom {{ $package->rules()['popular'] ? 'bg-forest text-white' : 'bg-ivory' }}">
+                                    @if ($package->rules()['popular'])
+                                        <span class="inline-block rounded-full bg-gold text-ink text-[10px] px-3 py-1">Paling Populer</span>
+                                    @endif
+                                    <span class="block font-editorial text-3xl">{{ $package->name }}</span>
+                                    <span class="block mt-1 text-lg">{{ $package->formatted_price }}</span>
+                                </th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-sand">
+                        @foreach (['months' => 'Masa aktif sejak terbit', 'categories' => 'Kategori tema', 'photos' => 'Galeri', 'guests' => 'Tamu RSVP', ...config('packages.features')] as $key => $label)
+                            <tr>
+                                <th scope="row" class="sticky left-0 bg-white p-4 sm:px-6 font-semibold text-xs sm:text-sm">{{ $label }}</th>
+                                @foreach ($packages as $package)
+                                    @php $plan = $package->rules(); @endphp
+                                    <td class="px-5 py-4 align-top {{ $plan['popular'] ? 'bg-forest/5' : '' }}">
+                                        @switch($key)
+                                            @case('months')
+                                                {{ $plan['months'] }} bulan
+                                                @break
+                                            @case('categories')
+                                                {{ $categories->whereIn('slug', $plan['categories'])->pluck('name')->join(', ') }}
+                                                @break
+                                            @case('photos')
+                                                {{ $plan['technical_cap'] ? 'Tanpa kuota paket, batas teknis ' : '' }}{{ $plan['photos'] }} foto
+                                                @break
+                                            @case('guests')
+                                                {{ $plan['guests'] === null ? 'Tanpa batas' : $plan['guests'].' tamu' }}
+                                                @break
+                                            @default
+                                                {{ $plan[$key] ? 'Ya' : 'Tidak' }}
+                                        @endswitch
+                                    </td>
                                 @endforeach
-                            </ul>
-                        </div>
-
-                        <div class="mt-8 space-y-2.5">
-                            <a href="{{ route('catalog.index', ['package' => $package->slug]) }}"
-                               class="block w-full py-3 rounded-xl text-center text-xs font-bold transition {{ $package->is_popular ? 'bg-gold hover:bg-white text-ink' : 'bg-forest hover:bg-ink text-ivory' }}">
-                                Lihat Desain {{ $package->name }} ({{ $package->themes_count }})
-                            </a>
-                            <button type="button"
-                                    onclick="openCustomOrderModal({ orderType: 'template', packageId: '{{ $package->id }}', notes: 'Saya tertarik dengan Paket {{ $package->name }} ({{ $package->formatted_price }}).' })"
-                                    class="block w-full py-2.5 rounded-xl text-center text-xs font-semibold border transition cursor-pointer {{ $package->is_popular ? 'border-white/25 text-ivory hover:bg-white/10' : 'border-sand text-muted hover:border-gold hover:text-ink' }}">
-                                Pesan Paket Ini
-                            </button>
-                        </div>
-                    </div>
-                @endforeach
+                            </tr>
+                        @endforeach
+                        <tr>
+                            <th scope="row" class="sticky left-0 bg-white p-4 sm:px-6">Pilih paket</th>
+                            @foreach ($packages as $package)
+                                <td class="p-4 text-center">
+                                    <button type="button" onclick="openCustomOrderModal({ orderType: 'template', packageId: '{{ $package->id }}', notes: 'Saya tertarik dengan paket {{ $package->name }}.' })"
+                                            class="w-full cursor-pointer rounded-xl py-3 bg-forest text-ivory hover:bg-ink text-xs font-bold">Pesan {{ $package->name }}</button>
+                                </td>
+                            @endforeach
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-5 space-y-2 text-sm leading-relaxed text-muted">
+                <p><strong>Semua paket</strong> mencakup {{ collect(config('packages.included'))->map(fn ($label) => str_starts_with($label, 'RSVP') ? $label : lcfirst($label))->join(', ') }} serta animasi gulir standar.</p>
+                <p>Tema berlabel Exclusive memerlukan paket Exclusive, termasuk dalam kategori yang juga tersedia di paket lain. Kuota RSVP menghitung jumlah orang dari semua jawaban, maksimal {{ config('packages.guests_per_response') }} orang per jawaban.</p>
+                <p>QRIS berupa gambar milik mempelai. Konfirmasi pembayaran QRIS otomatis dan pencatatan kedatangan tamu (check-in) segera hadir.</p>
+                <a href="{{ route('catalog.index') }}" class="inline-block font-bold text-forest underline">Bandingkan desain di katalog</a>
             </div>
         </div>
     </section>
@@ -480,7 +485,11 @@
                             </svg>
                         </button>
                         <div class="faq-panel px-6 pb-5 text-sm text-muted leading-relaxed {{ $idx === 0 ? '' : 'hidden' }}">
-                            {{ $faq->answer }}
+                            {{ match ($faq->question) {
+                                'Apakah nama tamu undangan bisa dikustomisasi secara otomatis?' => \App\Models\Package::unlockMessage('personal'),
+                                'Berapa lama masa aktif website undangan digital saya?' => 'Masa aktif dihitung sejak terbit. '.$packages->map(fn ($pkg) => $pkg->name.' '.$pkg->rules()['months'].' bulan')->join(', ').'.',
+                                default => $faq->answer,
+                            } }}
                         </div>
                     </div>
                 @endforeach

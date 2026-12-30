@@ -13,6 +13,7 @@ class LandingController extends Controller
 {
     public function index(): View
     {
+        $viewerTier = Package::viewerTier(request()->user());
         $categories = Category::withCount(['themes' => fn ($q) => $q->active()])
             ->orderBy('sort_order')
             ->get();
@@ -30,7 +31,7 @@ class LandingController extends Controller
             ->orderByDesc('views_count')
             ->get();
 
-        $packages = Package::withCount(['themes' => fn ($q) => $q->active()])
+        $packages = Package::whereIn('slug', array_keys(Package::tiers()))
             ->orderBy('sort_order')
             ->get();
 
@@ -47,6 +48,7 @@ class LandingController extends Controller
         $likedThemeIds = session('liked_themes', []);
 
         return view('landing', compact(
+            'viewerTier',
             'categories',
             'featuredThemes',
             'allPreviewThemes',

@@ -8,16 +8,20 @@
             <div class="w-16 h-16 rounded-full bg-linen text-gold-dark flex items-center justify-center mx-auto text-2xl">
                 ⏳
             </div>
-            <h1 class="font-editorial text-4xl font-semibold text-ink mt-5">Undangan Sudah Tidak Aktif</h1>
+            <h1 class="font-editorial text-4xl font-semibold text-ink mt-5">{{ $invitation->status === 'draft' ? 'Undangan belum terbit' : 'Masa aktif berakhir' }}</h1>
             <p class="text-sm text-muted mt-3 leading-relaxed">
-                Masa aktif halaman undangan pernikahan <strong>{{ $invitation->couple_names }}</strong> telah berakhir atau undangan sedang dalam status draf. Sesuai kebijakan privasi kami, data pribadi akan diarsipkan/dihapus otomatis setelah masa tenggang 30 hari.
+                @if ($invitation->status === 'draft')
+                    Mohon kunjungi kembali setelah undangan diterbitkan.
+                @else
+                    Terima kasih telah berkunjung. Pemilik undangan dapat menghubungi admin untuk memperpanjang masa aktif atau naik paket.
+                @endif
             </p>
             <div class="mt-7 flex flex-wrap justify-center gap-3">
                 <a href="{{ route('home') }}" class="px-6 py-3 rounded-full bg-forest hover:bg-ink text-ivory text-xs font-semibold transition">
                     Kembali ke Beranda
                 </a>
-                <a href="{{ route('pages.privacy') }}" class="px-6 py-3 rounded-full border border-sand hover:border-gold text-ink text-xs font-semibold transition">
-                    Lihat Kebijakan Privasi
+                <a href="https://wa.me/{{ config('invitespace.whatsapp_number') }}?text={{ rawurlencode('Halo, saya ingin memperpanjang atau menaikkan paket undangan '.$invitation->slug) }}" class="px-6 py-3 rounded-full border border-sand hover:border-gold text-ink text-xs font-semibold transition">
+                    Hubungi admin
                 </a>
             </div>
         </div>

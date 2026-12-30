@@ -24,7 +24,7 @@
                         <div class="inline-flex rounded-full bg-white border border-sand p-1 mb-6 text-xs font-semibold">
                             <button type="button" id="btnPreviewMobile" onclick="setPreviewMode('mobile')"
                                     class="px-4 py-1.5 rounded-full bg-forest text-ivory transition cursor-pointer">
-                                Tampilan Mobile
+                                Tampilan ponsel
                             </button>
                             <button type="button" id="btnPreviewCard" onclick="setPreviewMode('card')"
                                     class="px-4 py-1.5 rounded-full text-muted hover:text-ink transition cursor-pointer">
@@ -36,6 +36,9 @@
                         <div id="previewFrame" class="w-[270px] sm:w-[300px] rounded-[42px] bg-ink p-2.5 phone-shadow transition-all duration-300">
                             <div class="relative aspect-[9/16] rounded-[34px] overflow-hidden">
                                 <x-theme-artwork :theme="$theme" />
+                                @if ($plan['decorations'])
+                                    <x-wedding-ornaments :plan="$plan" :theme="$theme" />
+                                @endif
                             </div>
                         </div>
 
@@ -46,7 +49,7 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/>
                                 </svg>
-                                <span>Buka Live Demo Interaktif</span>
+                                <span>Buka pratinjau interaktif</span>
                             </a>
 
                             @php $isLiked = in_array($theme->id, $likedThemeIds); @endphp
@@ -61,7 +64,8 @@
                         </div>
                     </div>
 
-                    {{-- Interactive Custom Guest Name Link Tester --}}
+                    <x-package-locks :plan="$plan" />
+                    @if ($plan['personal'])
                     <div class="bg-white rounded-3xl p-6 border border-sand">
                         <h3 class="text-sm font-bold text-ink flex items-center gap-2">
                             <span class="w-2 h-2 rounded-full bg-gold"></span>
@@ -75,7 +79,7 @@
                                    class="flex-1 px-3.5 py-2.5 rounded-xl border border-sand bg-ivory/70 text-xs text-ink focus:outline-none focus:border-gold focus:bg-white">
                             <button type="button" onclick="openGuestDemo()"
                                     class="px-4 py-2.5 rounded-xl bg-ink hover:bg-forest text-ivory text-xs font-semibold shrink-0 transition cursor-pointer">
-                                Coba Link →
+                                Coba tautan →
                             </button>
                         </div>
                         <div class="mt-2.5 flex items-center justify-between gap-2 bg-linen/70 rounded-xl px-3 py-2 text-[11px] text-muted">
@@ -83,6 +87,7 @@
                             <button type="button" onclick="copyGuestUrl(this)" class="text-gold-dark font-semibold shrink-0 hover:underline cursor-pointer">Salin</button>
                         </div>
                     </div>
+                    @endif
                 </div>
 
                 {{-- Right Column: Details, Specs & Direct Order Form --}}
@@ -90,12 +95,15 @@
                     <div class="bg-white rounded-3xl p-6 sm:p-8 border border-sand">
                         <div class="flex flex-wrap items-center gap-2 mb-3">
                             <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-forest text-ivory">
-                                Kelas {{ $theme->package->name }}
+                                Kelas {{ $plan['name'] }}
                             </span>
                             <span class="px-3 py-1 rounded-full text-xs font-semibold bg-linen text-gold-dark">
                                 {{ $theme->category->name }}
                             </span>
-                            @if ($theme->badge)
+                            @unless ($theme->allowsTier($viewerTier))
+                                <span class="text-xs text-gold-dark font-semibold">🔒 Tersedia di paket {{ $plan['name'] }}</span>
+                            @endunless
+                            @if ($theme->badge && !in_array($theme->badge, ['Eksklusif', 'Exclusive', 'Premium', 'Basic']))
                                 <span class="px-3 py-1 rounded-full text-xs font-semibold bg-gold/15 text-gold-dark">
                                     {{ $theme->badge }}
                                 </span>
@@ -115,10 +123,8 @@
                         <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-2xl bg-ivory/80 border border-sand/80">
                             <div>
                                 <p class="text-[11px] uppercase tracking-wider text-muted font-semibold">Harga Paket</p>
-                                <p class="text-2xl font-bold text-ink mt-1">{{ $theme->package->formatted_price }}</p>
-                                @if ($theme->package->formatted_original_price)
-                                    <p class="text-xs text-muted line-through">{{ $theme->package->formatted_original_price }}</p>
-                                @endif
+                                <p class="text-2xl font-bold text-ink mt-1">{{ \App\Models\Package::priceLabel($plan['price']) }}</p>
+                                <p class="text-xs text-muted">{{ $plan['months'] }} bulan sejak terbit</p>
                             </div>
                             <div>
                                 <p class="text-[11px] uppercase tracking-wider text-muted font-semibold">Palet Warna</p>
@@ -137,7 +143,7 @@
                             </div>
                         </div>
 
-                        {{-- Built-in Indonesian Wedding Song Preview Card --}}
+                        @if ($plan['music'])
                         @php
                             $music = $theme->music_profile;
                             $musicGroups = collect($musicCatalog)->groupBy('group');
@@ -184,11 +190,12 @@
                             </div>
                         </div>
 
+                        @endif
                         {{-- Included Features --}}
                         <div class="mt-6">
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-ink mb-3">Fitur Termasuk pada Desain Ini</h3>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-ink mb-3">Fitur pada paket minimum {{ $plan['name'] }}</h3>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                @foreach (($theme->features ?? []) as $feat)
+                                @foreach ([...config('packages.included'), ...array_filter(config('packages.features'), fn ($key) => $plan[$key], ARRAY_FILTER_USE_KEY), 'Galeri hingga '.$plan['photos'].' foto', $plan['guests'] === null ? 'RSVP tanpa batas' : 'RSVP hingga '.$plan['guests'].' tamu'] as $feat)
                                     <div class="flex items-center gap-2.5 text-sm text-ink/85">
                                         <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                                             <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
@@ -250,7 +257,7 @@
                                     <label class="block text-xs font-semibold text-ink mb-1.5">Pilih Paket</label>
                                     <select name="package_id" class="w-full px-3.5 py-2.5 rounded-xl border border-sand bg-ivory/60 text-sm focus:outline-none focus:border-gold focus:bg-white">
                                         @foreach ($packages as $pkg)
-                                            <option value="{{ $pkg->id }}" {{ $pkg->id === $theme->package_id ? 'selected' : '' }}>
+                                            <option value="{{ $pkg->id }}" {{ $pkg->slug === $theme->minimumTier() ? 'selected' : '' }}>
                                                 {{ $pkg->name }} — {{ $pkg->formatted_price }}
                                             </option>
                                         @endforeach
@@ -299,7 +306,7 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                         @foreach ($relatedThemes as $related)
-                            <x-theme-card :theme="$related" :liked="in_array($related->id, $likedThemeIds)" />
+                            <x-theme-card :viewer-tier="$viewerTier" :theme="$related" :liked="in_array($related->id, $likedThemeIds)" />
                         @endforeach
                     </div>
                 </div>
@@ -307,6 +314,7 @@
         </div>
     </section>
 
+    @if ($plan['music'])
     {{-- Floating Mini Indonesian Song Player Drawer (always mounted with real dimensions for YouTube IFrame API) --}}
     <div id="detailMusicDrawer"
          class="fixed bottom-5 right-5 z-40 w-72 sm:w-80 rounded-3xl bg-ink/95 backdrop-blur-md text-ivory border border-white/15 shadow-2xl p-3.5 transition-all duration-300 opacity-0 pointer-events-none translate-y-3">
@@ -354,9 +362,11 @@
             </label>
         </div>
     </div>
+    @endif
 @endsection
 
 @push('scripts')
+@if ($plan['music'])
 <script src="/js/wedding-music.js?v={{ filemtime(public_path('js/wedding-music.js')) }}"></script>
 <script>
     const detailMusicCatalog = @json($musicCatalog);
@@ -425,6 +435,9 @@
         toggleDetailDrawer(true);
     }
 
+</script>
+@endif
+<script>
     const baseDemoUrl = @json(route('demo.show', $theme));
 
     function setPreviewMode(mode) {
@@ -449,6 +462,7 @@
         }
     }
 
+    @if ($plan['personal'])
     const guestInput = document.getElementById('guestTesterInput');
     const urlPreview = document.getElementById('generatedGuestUrl');
 
@@ -473,5 +487,6 @@
             setTimeout(() => btn.textContent = orig, 1800);
         });
     }
+    @endif
 </script>
 @endpush

@@ -60,6 +60,33 @@ class Theme extends Model
         return $this->belongsTo(Package::class);
     }
 
+    public function minimumTier(): string
+    {
+        $tiers = Package::tiers();
+        $minimum = in_array($this->slug, config('packages.standard_templates'), true)
+            ? 0
+            : Package::rank($this->package->slug);
+
+        foreach ($tiers as $slug => $rules) {
+            if (Package::rank($slug) >= $minimum && in_array($this->category->slug, $rules['categories'], true)) {
+                return $slug;
+            }
+        }
+
+        return array_key_last($tiers);
+    }
+
+    public function allowsTier(string $slug): bool
+    {
+        return Package::rank($slug) >= Package::rank($this->minimumTier())
+            && in_array($this->category->slug, Package::tiers()[$slug]['categories'], true);
+    }
+
+    public function minimumPlan(): array
+    {
+        return Package::tiers()[$this->minimumTier()];
+    }
+
     public function rsvpWishes(): HasMany
     {
         return $this->hasMany(RsvpWish::class)->latest();

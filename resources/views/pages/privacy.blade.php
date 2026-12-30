@@ -35,7 +35,7 @@
 
                 <div class="space-y-2">
                     <h2 class="font-bold text-base text-ink">4. Retensi &amp; Penghapusan Data Otomatis</h2>
-                    <p>Setelah masa aktif undangan berakhir (90 / 180 / 365 hari sesuai paket), undangan dinonaktifkan dari akses publik. Setelah masa tenggang <strong>30 hari</strong>, file foto galeri, data RSVP, ucapan tamu, dan data pribadi pada halaman undangan akan dihapus atau dianonimisasi secara otomatis. Klien juga dapat meminta penghapusan lebih awal melalui email <strong>{{ config('invitespace.business_email') }}</strong>.</p>
+                    <p>Setelah masa aktif undangan berakhir sesuai durasi paket, undangan dinonaktifkan dari akses publik. Setelah masa tenggang <strong>30 hari</strong>, file foto galeri, data RSVP, ucapan tamu, dan data pribadi pada halaman undangan akan dihapus atau dianonimisasi secara otomatis. Klien juga dapat meminta penghapusan lebih awal melalui email <strong>{{ config('invitespace.business_email') }}</strong>.</p>
                 </div>
             </article>
         </div>

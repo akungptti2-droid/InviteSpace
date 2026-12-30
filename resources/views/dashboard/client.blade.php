@@ -9,7 +9,7 @@
                 <div>
                     <span class="text-xs font-bold uppercase tracking-[0.2em] text-gold-dark">Dashboard Klien</span>
                     <h1 class="font-editorial text-4xl font-semibold text-ink mt-1">Halo, {{ $user->name }}</h1>
-                    <p class="text-sm text-muted mt-1">Pantau status undangan Anda, bagikan tautan personal &amp; QR Code, kelola ucapan tamu, dan unduh rekap CSV.</p>
+                    <p class="text-sm text-muted mt-1">Pantau status undangan Anda, bagikan tautan &amp; QR Code, kelola ucapan tamu, dan unduh rekap CSV.</p>
                 </div>
                 <form action="{{ route('logout') }}" method="POST">
                     @csrf
@@ -28,7 +28,7 @@
             @forelse ($myInvitations as $inv)
                 @php
                     $pkg = $inv->effectivePackage();
-                    $canExport = $pkg?->allow_client_dashboard;
+                    $canExport = !$inv->legacy_package || $pkg?->allow_client_dashboard;
                     $invUrl = route('invitations.show', $inv);
                 @endphp
                 <div class="bg-white rounded-3xl border border-sand p-6 sm:p-8 space-y-6">
@@ -36,11 +36,11 @@
                         <div>
                             <div class="flex flex-wrap items-center gap-2 mb-1">
                                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase {{ $inv->isAccessiblePublicly() ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-700' }}">
-                                    {{ $inv->isAccessiblePublicly() ? 'Aktif' : ucfirst($inv->status) }}
+                                    {{ $inv->isAccessiblePublicly() ? 'Aktif' : ($inv->isExpired() ? 'Berakhir' : 'Draf') }}
                                 </span>
                                 <span class="text-xs text-muted">Paket {{ $pkg?->name ?? '-' }}</span>
                                 @if ($inv->active_until)
-                                    <span class="text-xs text-muted">• Aktif s/d {{ $inv->active_until->format('d M Y') }}</span>
+                                    <span class="text-xs text-muted">• Masa aktif hingga {{ $inv->active_until->copy()->timezone($inv->timezone)->format('d M Y H.i') }} {{ $inv->timezone_label }}</span>
                                 @endif
                             </div>
                             <h2 class="font-editorial text-3xl font-semibold text-ink">{{ $inv->couple_names }}</h2>
@@ -65,6 +65,7 @@
                         </div>
                     </div>
 
+                    <x-invitation-editor :invitation="$inv" :themes="$themes" :packages="$packages" :music-catalog="$musicCatalog" />
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                         {{-- QR Preview + Stats --}}
                         <div class="lg:col-span-4 space-y-4">

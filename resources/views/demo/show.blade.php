@@ -12,13 +12,13 @@
     $music = $activeMusic ?? $theme->music_profile;
     $musicGroups = collect($musicCatalog)->groupBy('group');
 
-    // Package Feature Gating (aktif di mode klien; mode demo menampilkan semua fitur untuk pratinjau)
-    $allowLoveStory = $isClient ? (bool) ($package?->allow_love_story ?? false) : true;
-    $allowMusic = $isClient ? (bool) ($package?->allow_music ?? false) : true;
-    $allowGift = $isClient ? (bool) ($package?->allow_gift_envelope ?? false) : true;
-    $allowRsvp = $isClient ? (bool) ($package?->allow_rsvp ?? false) : true;
-    $maxLocations = $isClient ? (int) ($package?->location_limit ?? 1) : 2;
-    $photoLimit = $isClient ? (int) ($package?->photo_limit ?? 6) : 6;
+    $legacy = $isClient && $invitation->legacy_package;
+    $allowLoveStory = $legacy && $package->allow_love_story;
+    $allowMusic = $plan['music'];
+    $allowGift = $plan['gift'] && (!$isClient || !empty($invitation->bank_accounts_json) || $invitation->qris_path);
+    $allowRsvp = !$legacy || $package->allow_rsvp;
+    $maxLocations = $legacy ? $package->location_limit : 2;
+    $photoLimit = $plan['photos'];
 
     $displayCouple = $isClient ? $invitation->couple_names : $theme->couple_names;
     $displayDate = $isClient ? $invitation->formatted_event_date : $theme->event_date;
@@ -91,8 +91,8 @@
             ['year' => '2026 • Menuju Pelaminan', 'text' => 'Dengan restu penuh orang tua dan keluarga besar, kami siap mengucap janji suci dan memulai lembaran hidup baru selamanya.'],
         ];
 
-    $bankAccounts = ($isClient && ! empty($invitation->bank_accounts_json))
-        ? $invitation->bank_accounts_json
+    $bankAccounts = $isClient
+        ? ($invitation->bank_accounts_json ?? [])
         : [
             ['bank' => 'BANK BCA', 'number' => '8290451290', 'holder' => $groomName . ' Pratama'],
             ['bank' => 'MANDIRI', 'number' => '131009845210', 'holder' => $brideName . ' Putri Maharani'],
@@ -112,7 +112,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $isClient ? 'Undangan Pernikahan ' . $displayCouple : 'Live Demo: ' . $theme->name . ' — ' . $displayCouple }} | InviteSpace</title>
+    <title>{{ $isClient ? 'Undangan Pernikahan ' . $displayCouple : 'Pratinjau ' . $theme->name . ' — ' . $displayCouple }}{{ !$isClient || $plan['watermark'] ? ' | InviteSpace' : '' }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -157,6 +157,7 @@
             </div>
 
             <div class="flex items-center gap-2">
+                @if ($allowMusic)
                 <select id="musicPresetSelect"
                         onchange="changeWeddingTrack(this.value)"
                         title="Pilih Lagu Pernikahan Indonesia"
@@ -176,6 +177,7 @@
                     <span id="musicIndicator" class="w-2 h-2 rounded-full bg-white/40"></span>
                     <span id="musicLabel" class="max-w-[140px] truncate">{{ $music['title'] }} — {{ $music['artist'] }}</span>
                 </button>
+                @endif
                 <a href="{{ route('catalog.show', $theme) }}"
                    class="px-3.5 py-1.5 rounded-full bg-gold hover:bg-white text-ink font-bold text-[11px] transition">
                     Gunakan Tema Ini
@@ -193,14 +195,18 @@
              style="border-color: {{ $surfaceBorder }};">
             {{-- Full-bleed background photograph with gentle Ken Burns zoom --}}
             <img src="{{ $coverPhoto }}" alt="{{ $theme->couple_names }}"
-                 class="absolute inset-0 w-full h-full object-cover object-top ken-burns">
+                 class="absolute inset-0 w-full h-full object-cover object-top {{ $legacy || $plan['decorations'] ? 'ken-burns' : '' }}">
             <div class="absolute inset-0 bg-linear-to-b from-black/45 via-black/15 to-black/85"></div>
             <div class="absolute inset-3.5 rounded-[28px] border border-white/30 pointer-events-none"></div>
+
+            @if ($plan['decorations'])
+                <x-wedding-ornaments :theme="$theme" :plan="$plan" />
+            @endif
 
             {{-- Top Wedding Header --}}
             <div class="relative z-20 pt-9 px-6 text-center text-white">
                 <p class="text-[10px] uppercase tracking-[0.32em] text-white/85 font-medium">
-                    {{ $isIslamic ? 'Walimatul Ursy' : ($isAdat ? 'Pawiwahan & Resepsi' : 'The Wedding Celebration Of') }}
+                    {{ $isIslamic ? 'Walimatul Ursy' : ($isAdat ? 'Pawiwahan & Resepsi' : 'Pernikahan') }}
                 </p>
                 <h1 class="{{ $fontClass }} text-4xl sm:text-5xl font-semibold mt-2 drop-shadow-md leading-tight">
                     {{ $groomName }} <span class="italic font-normal" style="color: {{ $theme->accent_color }};">&amp;</span> {{ $brideName }}
@@ -241,6 +247,10 @@
 
     {{-- 2. MAIN REALISTIC DIGITAL INVITATION BODY --}}
     <main id="invitationContent" class="max-w-xl mx-auto px-4 pt-20 pb-36 space-y-8 opacity-0 transition-opacity duration-700">
+
+        @if ($preview)
+            <x-package-locks :plan="$plan" :editor="$isClient" />
+        @endif
 
         {{-- Section A: Editorial Hero Photo + Live Countdown + Sacred Quote --}}
         <section id="sec-home" class="rounded-[34px] overflow-hidden border shadow-xl relative"
@@ -405,7 +415,7 @@
                     </div>
                 @endif
                 <div class="absolute inset-0 bg-linear-to-t from-black/85 via-black/45 to-black/15 flex flex-col justify-end p-6 text-white text-left">
-                    <p class="text-[10px] uppercase tracking-[0.25em] text-gold font-semibold drop-shadow-xs">Save The Date</p>
+                    <p class="text-[10px] uppercase tracking-[0.25em] text-gold font-semibold drop-shadow-xs">Catat Tanggalnya</p>
                     <h2 class="{{ $fontClass }} text-3xl font-semibold drop-shadow-md">Rangkaian Acara &amp; Lokasi</h2>
                 </div>
             </div>
@@ -418,11 +428,15 @@
                                   style="background-color: {{ $theme->accent_color }}22; color: {{ $theme->accent_color }};">
                                 {{ $loc['label'] ?? 'Acara Pernikahan' }}
                             </span>
-                            <p class="font-bold text-sm mt-3">{{ $displayDate }}</p>
+                            @php
+                                $event = $isClient ? ($loop->first ? $invitation->akad_at : $invitation->reception_at) : null;
+                                $localEvent = $event?->copy()->timezone($invitation->timezone)->locale('id');
+                            @endphp
+                            <p class="font-bold text-sm mt-3">{{ $localEvent?->translatedFormat('l, d F Y') ?? $displayDate }}</p>
                             @if (!empty($loc['time_range']))
                                 <p class="text-xs mt-1 font-medium" style="color: {{ $theme->accent_color }};">{{ $loc['time_range'] }}</p>
                             @else
-                                <p class="text-xs mt-1 font-medium" style="color: {{ $theme->accent_color }};">{{ $tzLabel }}</p>
+                                <p class="text-xs mt-1 font-medium" style="color: {{ $theme->accent_color }};">{{ $localEvent?->format('H.i') }} {{ $tzLabel }}</p>
                             @endif
                             <p class="text-xs font-semibold mt-3">{{ $loc['venue'] ?? $theme->event_venue }}</p>
                             <p class="text-[11px] mt-0.5 leading-relaxed" style="color: {{ $mutedColor }};">{{ $loc['address'] ?? '' }}</p>
@@ -450,7 +464,7 @@
                 <div class="mt-5 p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3"
                      style="background-color: {{ $theme->bg_color }}; border-color: {{ $surfaceBorder }};">
                     <div class="text-left">
-                        <p class="text-[10px] uppercase tracking-wider font-bold" style="color: {{ $theme->accent_color }};">Dresscode Tamu</p>
+                        <p class="text-[10px] uppercase tracking-wider font-bold" style="color: {{ $theme->accent_color }};">Busana Tamu</p>
                         <p class="text-xs mt-0.5" style="color: {{ $mutedColor }};">Busana Formal / Batik / Nuansa Warna Acara</p>
                     </div>
                     <div class="flex items-center gap-1.5">
@@ -533,13 +547,16 @@
         @if ($allowGift)
         <section id="sec-gift" class="reveal-block rounded-[34px] p-7 sm:p-9 border text-center"
                  style="background-color: {{ $theme->surface_color }}; border-color: {{ $surfaceBorder }};">
-            <p class="text-[11px] uppercase tracking-[0.26em] font-semibold" style="color: {{ $theme->accent_color }};">Wedding Gift</p>
+            <p class="text-[11px] uppercase tracking-[0.26em] font-semibold" style="color: {{ $theme->accent_color }};">Hadiah Pernikahan</p>
             <h2 class="{{ $fontClass }} text-3xl font-semibold mt-1">Amplop Digital</h2>
             <p class="text-xs sm:text-sm mt-2 max-w-md mx-auto leading-relaxed" style="color: {{ $mutedColor }};">
-                Doa restu Anda merupakan karunia terindah bagi kami. Namun jika memberi adalah ungkapan tanda kasih, Anda dapat mengirimkannya melalui rekening berikut:
+                Doa restu Anda merupakan karunia terindah bagi kami. Namun jika memberi adalah ungkapan tanda kasih, Anda dapat menggunakan informasi berikut.
             </p>
 
             <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
+                @if ($isClient && $invitation->qris_path)
+                    <img class="mx-auto max-w-full rounded-xl" src="{{ asset('storage/'.$invitation->qris_path) }}" alt="QRIS mempelai">
+                @endif
                 @foreach ($bankAccounts as $idx => $acc)
                     <div class="rounded-2xl p-5 text-white shadow-xl relative overflow-hidden flex flex-col justify-between min-h-[188px]"
                          style="background: {{ $idx % 2 === 0 ? 'linear-gradient(135deg, #0D2E6B 0%, #164EA6 55%, #0A224F 100%)' : 'linear-gradient(135deg, #0F1F3D 0%, #1C3764 55%, #8E6E2D 100%)' }};">
@@ -589,6 +606,9 @@
                 </div>
             </div>
 
+            @if (($remainingGuests ?? null) === 0)
+                <p class="mt-6 text-center text-sm">Kuota {{ $plan['guests'] }} tamu RSVP telah terpenuhi. Silakan hubungi mempelai untuk konfirmasi.</p>
+            @else
             <form id="rsvpForm" action="{{ $rsvpAction }}" method="POST" class="mt-6 space-y-3.5">
                 @csrf
                 <input type="text" name="website" value="" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
@@ -615,10 +635,9 @@
                         <label class="block text-xs font-semibold mb-1">Jumlah Tamu</label>
                         <select name="guest_count" class="w-full px-3 py-2.5 rounded-xl border text-sm focus:outline-none"
                                 style="background-color: {{ $theme->bg_color }}; border-color: {{ $surfaceBorder }}; color: {{ $theme->text_color }};">
-                            <option value="1">1 Orang</option>
-                            <option value="2" selected>2 Orang</option>
-                            <option value="3">3 Orang</option>
-                            <option value="4">4 Orang</option>
+                            @for ($guests = 1; $guests <= min($remainingGuests ?? PHP_INT_MAX, config('packages.guests_per_response')); $guests++)
+                                <option value="{{ $guests }}" @selected($guests === 2)>{{ $guests }} orang</option>
+                            @endfor
                         </select>
                     </div>
                 </div>
@@ -637,6 +656,7 @@
                 </button>
                 <p id="rsvpFeedback" class="hidden text-xs text-center font-semibold pt-1" style="color: {{ $theme->accent_color }};"></p>
             </form>
+            @endif
 
             <div id="wishesList" class="mt-7 space-y-3 max-h-[380px] overflow-y-auto pr-1">
                 @foreach ($wishes as $wish)
@@ -660,7 +680,11 @@
         <footer class="text-center pt-4 pb-8">
             <p class="{{ $fontClass }} text-3xl font-semibold">{{ $displayCouple }}</p>
             <p class="text-xs mt-1.5" style="color: {{ $mutedColor }};">Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.</p>
+            @if ($legacy)
             <p class="text-[11px] mt-4 opacity-60">Dibuat dengan penuh cinta menggunakan <a href="{{ route('home') }}" class="underline"><strong>InviteSpace</strong></a></p>
+            @elseif ($plan['watermark'])
+                <p class="text-[11px] mt-4 opacity-60">Dibuat dengan InviteSpace</p>
+            @endif
         </footer>
     </main>
 
@@ -677,6 +701,7 @@
     </div>
     @endif
 
+    @if ($allowMusic)
     {{-- Expandable Mini Indonesian Song Player Drawer (always mounted with real dimensions for YouTube IFrame API) --}}
     <div id="musicPlayerDrawer"
          class="fixed bottom-36 right-4 sm:right-6 z-40 w-72 sm:w-80 rounded-3xl bg-ink/95 backdrop-blur-md text-ivory border border-white/15 shadow-2xl p-3.5 transition-all duration-300 opacity-0 pointer-events-none translate-y-3">
@@ -736,10 +761,11 @@
         <button type="button" id="drawerToggleBtn" onclick="toggleMusicDrawer()"
                 title="Ganti Lagu Indo & Mini Player"
                 class="px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-gold hover:text-ink text-[10px] font-semibold text-ivory transition cursor-pointer">
-            Ganti Lagu ▴
+            Pemutar ▴
         </button>
     </div>
 
+    @endif
     {{-- Bottom Mobile-Style Navigation Dock --}}
     <nav id="bottomDock" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 hidden bg-ink/92 backdrop-blur-md text-ivory rounded-full px-2.5 py-2 shadow-2xl border border-white/15 items-center gap-0.5 text-[11px] font-semibold">
         <a href="#sec-home" class="px-2.5 py-1.5 rounded-full hover:bg-white/15 transition">Sampul</a>
@@ -756,6 +782,7 @@
         @endif
     </nav>
 
+    @if ($allowMusic)
     <script src="/js/wedding-music.js?v={{ filemtime(public_path('js/wedding-music.js')) }}"></script>
     <script>
         // 0. Indonesian Wedding Song Player (YouTube Full Vocal + Offline Synth Backup)
@@ -846,13 +873,17 @@
         });
 
         function toggleWeddingMusic() { weddingPlayer.toggle(); }
+        function changeWeddingTrack(preset) { weddingPlayer.setPreset(preset, true); }
 
+    </script>
+    @endif
+    <script>
         // 1. Open Cover Animation & Auto-Start Theme Wedding Music
         function openInvitation() {
             const cover = document.getElementById('invitationCover');
             const content = document.getElementById('invitationContent');
             const dock = document.getElementById('bottomDock');
-            const fab = document.getElementById('floatingMusicFab');
+
 
             cover.classList.add('opacity-0', '-translate-y-8', 'pointer-events-none');
             setTimeout(() => cover.classList.add('hidden'), 650);
@@ -860,6 +891,7 @@
             dock.classList.remove('hidden');
             dock.classList.add('flex');
             @if ($allowMusic)
+            const fab = document.getElementById('floatingMusicFab');
             fab.classList.remove('hidden');
             fab.classList.add('flex');
             weddingPlayer.start();
@@ -931,6 +963,7 @@
             if (e.target.id === 'galleryLightbox') closeLightbox();
         });
 
+        @if ($allowGift)
         // 4. Copy Bank Account Number
         function copyBankNumber(btn, number) {
             navigator.clipboard.writeText(number).then(() => {
@@ -940,6 +973,7 @@
             });
         }
 
+        @endif
         // 5. AJAX RSVP & Wish Submission (Persisted in Laravel SQLite!)
         const rsvpForm = document.getElementById('rsvpForm');
         rsvpForm?.addEventListener('submit', async (e) => {

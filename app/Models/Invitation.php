@@ -11,6 +11,8 @@ class Invitation extends Model
 {
     protected $fillable = [
         'order_id',
+        'package_id',
+        'qris_path',
         'theme_id',
         'slug',
         'groom_name',
@@ -41,6 +43,7 @@ class Invitation extends Model
     protected function casts(): array
     {
         return [
+            'legacy_package' => 'boolean',
             'akad_at' => 'datetime',
             'reception_at' => 'datetime',
             'published_at' => 'datetime',
@@ -95,9 +98,43 @@ class Invitation extends Model
         return "{$this->groom_name} & {$this->bride_name}";
     }
 
-    public function effectivePackage(): ?Package
+    public function package(): BelongsTo
     {
-        return $this->order?->package ?? $this->theme?->package;
+        return $this->belongsTo(Package::class);
+    }
+
+    public function rules(): array
+    {
+        $package = $this->effectivePackage();
+        $plan = $package->rules();
+        if (! $this->legacy_package) {
+            return $plan;
+        }
+
+        return [
+            ...$plan,
+            'photos' => $package->photo_limit,
+            'guests' => null,
+            'music' => (bool) $package->allow_music,
+            'personal' => true,
+            'gift' => (bool) $package->allow_gift_envelope,
+            'decorations' => false,
+            'cartoon' => false,
+            'watermark' => true,
+        ];
+    }
+
+    public function hasLockedContent(): bool
+    {
+        $plan = $this->rules();
+
+        return (! $plan['music'] && filled($this->music_preset))
+            || (! $plan['gift'] && ($this->bank_accounts_json || $this->qris_path));
+    }
+
+    public function effectivePackage(): Package
+    {
+        return $this->package ?? $this->order?->package ?? $this->theme->package;
     }
 
     public function isExpired(): bool
@@ -150,7 +187,10 @@ class Invitation extends Model
     {
         $catalog = Theme::musicCatalog();
 
-        // 1. Prioritas mutlak: musik dikunci 1-ke-1 per template (kolom themes.music_preset).
+        if (! $this->legacy_package && isset($catalog[$this->music_preset])) {
+            return $catalog[$this->music_preset];
+        }
+
         $themePreset = $this->theme?->music_preset;
         if (filled($themePreset) && isset($catalog[$themePreset])) {
             return $catalog[$themePreset];
@@ -164,4 +204,3 @@ class Invitation extends Model
             : $catalog['canon-in-d'];
     }
 }
-

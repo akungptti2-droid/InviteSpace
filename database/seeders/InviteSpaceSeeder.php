@@ -112,97 +112,22 @@ class InviteSpaceSeeder extends Seeder
             $categories[$cat['slug']] = Category::updateOrCreate(['slug' => $cat['slug']], $cat);
         }
 
-        // 2. Seed 3 Unified Packages (Sesuai Penyatuan R&D: Harga PDF + Kelas Desain Program)
-        $packagesData = [
-            [
-                'name' => 'Basic',
-                'slug' => 'basic',
-                'tagline' => 'Esensial elegan untuk akad & pernikahan sederhana',
-                'price' => 75000,
-                'original_price' => null,
-                'badge' => null,
-                'is_popular' => false,
-                'sort_order' => 1,
-                'photo_limit' => 6,
-                'location_limit' => 1,
-                'active_days' => 90,
-                'revision_limit' => 1,
-                'allow_love_story' => false,
-                'allow_music' => false,
-                'allow_gift_envelope' => false,
-                'allow_rsvp' => false,
-                'allow_client_dashboard' => false,
-                'features' => [
-                    'Akses tema kelas Basic (Minimalis & Islami dasar)',
-                    'Profil mempelai, data orang tua & tautan personal ?to=',
-                    'Countdown akurat (WIB / WITA / WIT)',
-                    'Galeri foto terkompresi WebP hingga 6 foto',
-                    '1 lokasi Google Maps (embed & petunjuk arah)',
-                    'QR Code undangan SVG (siap cetak min. 2x2 cm)',
-                    'Masa aktif 90 hari • 1x revisi • 2 hari kerja',
-                ],
-            ],
-            [
-                'name' => 'Premium',
-                'slug' => 'premium',
-                'tagline' => 'Pilihan favorit pasangan dengan fitur interaktif lengkap',
-                'price' => 150000,
-                'original_price' => null,
-                'badge' => 'Paling Populer',
-                'is_popular' => true,
-                'sort_order' => 2,
-                'photo_limit' => 15,
-                'location_limit' => 2,
-                'active_days' => 180,
-                'revision_limit' => 2,
-                'allow_love_story' => true,
-                'allow_music' => true,
-                'allow_gift_envelope' => true,
-                'allow_rsvp' => true,
-                'allow_client_dashboard' => false,
-                'features' => [
-                    'Akses tema kelas Basic & Premium (Floral, Vintage, Adat)',
-                    'Galeri foto WebP hingga 15 foto & kisah cinta (Love Story)',
-                    '2 lokasi Google Maps (Akad & Resepsi)',
-                    'Musik latar berlisensi / instrumen bebas royalti',
-                    'Amplop digital (salin nomor rekening instan)',
-                    'RSVP & buku tamu digital dengan moderasi dasar',
-                    'Masa aktif 180 hari • 2x revisi • 3 hari kerja',
-                ],
-            ],
-            [
-                'name' => 'Exclusive',
-                'slug' => 'exclusive',
-                'tagline' => 'Seluruh tema Signature, Luxury & 3D atau desain kustom',
-                'price' => 300000,
-                'original_price' => null,
-                'badge' => 'Signature & 3D',
-                'is_popular' => false,
-                'sort_order' => 3,
-                'photo_limit' => 30,
-                'location_limit' => 3,
-                'active_days' => 365,
-                'revision_limit' => 3,
-                'allow_love_story' => true,
-                'allow_music' => true,
-                'allow_gift_envelope' => true,
-                'allow_rsvp' => true,
-                'allow_client_dashboard' => true,
-                'features' => [
-                    'Akses seluruh tema (termasuk Luxury, 3D & desain kustom)',
-                    'Galeri foto WebP hingga 30 foto & kisah cinta lengkap',
-                    'Hingga 3 lokasi Google Maps (Akad, Resepsi, Unduh Mantu)',
-                    'RSVP & buku tamu dengan moderasi penuh',
-                    'Dasbor klien mandiri & ekspor rekap CSV (Excel-ready)',
-                    'QR Code resolusi SVG & panduan distribusi tamu',
-                    'Masa aktif 365 hari • 3x revisi • 5 hari kerja',
-                ],
-            ],
-        ];
-
         $packages = [];
-        foreach ($packagesData as $pkg) {
-            $packages[$pkg['slug']] = Package::updateOrCreate(['slug' => $pkg['slug']], $pkg);
+        foreach (Package::tiers() as $slug => $plan) {
+            $packages[$slug] = Package::firstOrCreate(['slug' => $slug], [
+                'name' => $plan['name'],
+                'tagline' => $plan['name'],
+                'price' => $plan['price'],
+                'sort_order' => Package::rank($slug) + 1,
+                'is_popular' => $plan['popular'],
+                'features' => config('packages.included'),
+                'photo_limit' => $plan['photos'],
+                'location_limit' => 2,
+                'allow_rsvp' => true,
+                'allow_music' => $plan['music'],
+                'allow_gift_envelope' => $plan['gift'],
+                'allow_client_dashboard' => true,
+            ]);
         }
 
         // 3. Seed 16 Curated Themes across all 8 categories & 4 tiers
@@ -718,7 +643,7 @@ class InviteSpaceSeeder extends Seeder
 
             Order::create([
                 'order_code' => 'INV-2026-1043',
-                'theme_id' => $seededThemes[4]->id,
+                'theme_id' => $seededThemes[9]->id,
                 'package_id' => $packages['premium']->id,
                 'customer_name' => 'Aditya Nugroho',
                 'whatsapp' => '085698765432',
@@ -797,7 +722,7 @@ class InviteSpaceSeeder extends Seeder
                     'moderate_wishes' => false,
                     'status' => 'active',
                     'published_at' => now(),
-                    'active_until' => now()->addDays(365),
+                    'active_until' => $packages['exclusive']->expiresAt(now()),
                     'views_count' => 12,
                 ]
             );
@@ -865,12 +790,12 @@ class InviteSpaceSeeder extends Seeder
                 ],
                 [
                     'question' => 'Apakah nama tamu undangan bisa dikustomisasi secara otomatis?',
-                    'answer' => 'Ya! Semua paket InviteSpace mendukung nama tamu tanpa batas (unlimited). Anda cukup menambahkan parameter nama tamu atau menggunakan generator link WhatsApp kami sehingga setiap tamu disapa secara personal di halaman sampul.',
+                    'answer' => 'Silakan lihat kolom tautan personal per tamu pada tabel harga untuk memilih paket yang sesuai.',
                     'sort_order' => 2,
                 ],
                 [
                     'question' => 'Berapa lama masa aktif website undangan digital saya?',
-                    'answer' => 'Masa aktif disesuaikan dengan paket pilihan Anda: 90 hari untuk paket Basic, 180 hari untuk paket Premium, dan 365 hari untuk paket Exclusive. Setelah masa aktif berakhir, data pribadi dihapus otomatis setelah masa tenggang 30 hari sesuai kebijakan privasi.',
+                    'answer' => 'Masa aktif dihitung sejak undangan diterbitkan sesuai durasi dalam tabel harga.',
                     'sort_order' => 3,
                 ],
                 [

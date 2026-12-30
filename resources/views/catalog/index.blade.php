@@ -151,7 +151,7 @@
             @if ($themes->isNotEmpty())
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     @foreach ($themes as $theme)
-                        <x-theme-card :theme="$theme" :liked="in_array($theme->id, $likedThemeIds)" />
+                        <x-theme-card :viewer-tier="$viewerTier" :theme="$theme" :liked="in_array($theme->id, $likedThemeIds)" />
                     @endforeach
                 </div>
 

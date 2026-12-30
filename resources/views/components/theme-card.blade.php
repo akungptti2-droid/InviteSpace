@@ -1,8 +1,9 @@
-@props(['theme', 'liked' => false])
+@props(['theme', 'viewerTier', 'liked' => false])
 
 @php
-    $tierBadgeStyle = match ($theme->package->slug ?? 'basic') {
-        'luxury' => 'bg-ink text-gold border-gold/40',
+    $plan = $theme->minimumPlan();
+    $tierBadgeStyle = match ($theme->minimumTier()) {
+        'exclusive' => 'bg-ink text-gold border-gold/40',
         'eksklusif' => 'bg-forest text-ivory border-forest',
         'premium' => 'bg-gold/15 text-gold-dark border-gold/30',
         default => 'bg-linen text-muted border-sand',
@@ -19,9 +20,9 @@
             {{-- Top Left Badges --}}
             <div class="absolute top-3 left-3 z-20 flex flex-col items-start gap-1.5">
                 <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border backdrop-blur-md shadow-xs {{ $tierBadgeStyle }}">
-                    {{ $theme->package->name }}
+                    {{ $plan['name'] }}
                 </span>
-                @if ($theme->badge)
+                @if ($theme->badge && !in_array($theme->badge, ['Eksklusif', 'Exclusive', 'Premium', 'Basic']))
                     <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white/95 text-ink shadow-xs">
                         {{ $theme->badge }}
                     </span>
@@ -71,6 +72,10 @@
                 </h3>
             </a>
 
+            @unless ($theme->allowsTier($viewerTier))
+                <p class="mt-2 text-xs font-semibold text-gold-dark">🔒 Tersedia di paket {{ $plan['name'] }}</p>
+            @endunless
+
             {{-- Color Palette Swatches + Price --}}
             <div class="mt-3 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1" title="Palet Warna Tema">
@@ -79,7 +84,7 @@
                     @endforeach
                 </div>
                 <div class="text-right">
-                    <span class="text-sm font-bold text-ink">{{ $theme->package->formatted_price }}</span>
+                    <span class="text-sm font-bold text-ink">{{ \App\Models\Package::priceLabel($plan['price']) }}</span>
                 </div>
             </div>
         </div>
@@ -88,7 +93,7 @@
         <div class="mt-4 pt-3.5 border-t border-linen grid grid-cols-2 gap-2">
             <a href="{{ route('demo.show', $theme) }}"
                class="py-2 px-3 rounded-xl border border-sand hover:border-gold text-ink hover:text-gold-dark text-xs font-semibold text-center transition">
-                Live Preview
+                Pratinjau
             </a>
             <a href="{{ route('catalog.show', $theme) }}"
                class="py-2 px-3 rounded-xl bg-forest hover:bg-ink text-ivory text-xs font-semibold text-center transition">

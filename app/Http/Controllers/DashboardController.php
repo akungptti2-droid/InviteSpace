@@ -12,8 +12,12 @@ use App\Models\Theme;
 use App\Services\WebpImageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -23,18 +27,22 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
+        $themes = Theme::with(['category', 'package'])->latest()->get();
+        $packages = Package::whereIn('slug', array_keys(Package::tiers()))->orderBy('sort_order')->get();
+        $musicCatalog = Theme::musicCatalog();
+
         if ($user->isClient()) {
             $myOrders = Order::with(['theme', 'package', 'invitation.galleries', 'invitation.rsvpWishes'])
                 ->where('user_id', $user->id)
                 ->latest()
                 ->get();
 
-            $myInvitations = Invitation::with(['theme', 'order.package', 'galleries', 'rsvpWishes'])
+            $myInvitations = Invitation::with(['package', 'theme.package', 'order.package', 'galleries', 'rsvpWishes'])
                 ->whereHas('order', fn ($q) => $q->where('user_id', $user->id))
                 ->latest()
                 ->get();
 
-            return view('dashboard.client', compact('user', 'myOrders', 'myInvitations'));
+            return view('dashboard.client', compact('user', 'myOrders', 'myInvitations', 'themes', 'packages', 'musicCatalog'));
         }
 
         $stats = [
@@ -48,17 +56,17 @@ class DashboardController extends Controller
             'total_views' => Theme::sum('views_count') + Invitation::sum('views_count'),
         ];
 
-        $orders = Order::with(['theme', 'package', 'invitation'])->latest()->take(20)->get();
-        $invitations = Invitation::with(['theme', 'order.package', 'galleries'])->withCount('rsvpWishes')->latest()->get();
-        $themes = Theme::with(['category', 'package'])->latest()->get();
+        $orders = Order::with(['theme', 'package'])->latest()->take(20)->get();
+        $availableOrders = Order::with('package')->doesntHave('invitation')->whereNotNull('package_id')->latest()->get();
+        $invitations = Invitation::with(['package', 'theme.package', 'order.package', 'galleries'])->withCount('rsvpWishes')->latest()->get();
         $categories = Category::orderBy('sort_order')->get();
-        $packages = Package::orderBy('sort_order')->get();
+
         $recentWishes = RsvpWish::with(['invitation', 'theme'])->latest()->take(20)->get();
-        $musicCatalog = Theme::musicCatalog();
 
         return view('dashboard.index', compact(
             'stats',
             'orders',
+            'availableOrders',
             'invitations',
             'themes',
             'categories',
@@ -72,8 +80,8 @@ class DashboardController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'category_id' => ['required', 'exists:categories,id'],
-            'package_id' => ['required', 'exists:packages,id'],
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'package_id' => ['required', 'integer', 'exists:packages,id'],
             'artwork_style' => ['required', 'string', 'max:50'],
             'badge' => ['nullable', 'string', 'max:30'],
             'couple_names' => ['required', 'string', 'max:100'],
@@ -90,12 +98,12 @@ class DashboardController extends Controller
         $baseSlug = $slug;
         $counter = 1;
         while (Theme::where('slug', $slug)->exists()) {
-            $slug = $baseSlug . '-' . $counter++;
+            $slug = $baseSlug.'-'.$counter++;
         }
 
-        $code = 'IS-NEW-' . str_pad((string) (Theme::count() + 1), 2, '0', STR_PAD_LEFT);
+        $code = 'IS-NEW-'.str_pad((string) (Theme::count() + 1), 2, '0', STR_PAD_LEFT);
         while (Theme::where('code', $code)->exists()) {
-            $code = 'IS-NEW-' . strtoupper(Str::random(3));
+            $code = 'IS-NEW-'.strtoupper(Str::random(3));
         }
 
         $isDark = (bool) ($validated['is_dark'] ?? false);
@@ -139,7 +147,7 @@ class DashboardController extends Controller
             'music_preset' => 'akad-payung-teduh',
         ]);
 
-        return back()->with('dashboard_success', 'Tema baru "' . $validated['name'] . '" berhasil ditambahkan ke katalog InviteSpace!');
+        return back()->with('dashboard_success', 'Tema baru "'.$validated['name'].'" berhasil ditambahkan ke katalog InviteSpace!');
     }
 
     public function updateOrderStatus(Request $request, Order $order): RedirectResponse
@@ -149,6 +157,7 @@ class DashboardController extends Controller
             'payment_status' => ['nullable', 'in:unpaid,paid'],
         ]);
 
+        $this->rejectUnexpectedFields($request, ['status', 'payment_status']);
         $order->update(array_filter($validated, fn ($v) => $v !== null));
 
         return back()->with('dashboard_success', "Status pesanan {$order->order_code} diperbarui menjadi {$validated['status']}.");
@@ -165,9 +174,14 @@ class DashboardController extends Controller
 
     public function storeInvitation(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'order_id' => ['nullable', 'exists:orders,id'],
-            'theme_id' => ['required', 'exists:themes,id'],
+        return DB::transaction(fn (): RedirectResponse => $this->createInvitation($request));
+    }
+
+    private function createInvitation(Request $request): RedirectResponse
+    {
+        $rules = [
+            'order_id' => ['nullable', 'integer', 'exists:orders,id'],
+            'theme_id' => ['required', 'integer', 'exists:themes,id'],
             'slug' => ['required', 'string', 'max:80', 'regex:/^[a-z0-9-]+$/', 'unique:invitations,slug'],
             'groom_name' => ['required', 'string', 'max:60'],
             'groom_full_name' => ['nullable', 'string', 'max:120'],
@@ -184,10 +198,16 @@ class DashboardController extends Controller
             'venue_reception' => ['nullable', 'string', 'max:150'],
             'address_reception' => ['nullable', 'string', 'max:255'],
             'maps_reception' => ['nullable', 'url', 'max:400'],
-            'music_preset' => ['nullable', 'string', 'max:60'],
-            'allow_youtube_music' => ['nullable', 'boolean'],
             'moderate_wishes' => ['nullable', 'boolean'],
-            'status' => ['required', 'in:draft,active,expired'],
+            'status' => ['required', 'in:draft,active'],
+        ];
+        $validated = $request->validate($rules, [
+            'order_id.*' => 'Silakan pilih pesanan yang tersedia.',
+            'theme_id.*' => 'Silakan pilih tema yang tersedia.',
+            'slug.*' => 'Gunakan alamat unik dengan huruf kecil, angka atau tanda hubung.',
+            'required' => 'Mohon lengkapi semua kolom wajib.',
+            'date' => 'Mohon periksa tanggal dan waktu acara.',
+            'status.*' => 'Silakan pilih status draf atau aktif.',
         ]);
 
         $reserved = config('invitespace.reserved_slugs', []);
@@ -195,35 +215,47 @@ class DashboardController extends Controller
             return back()->withErrors(['slug' => 'Slug tersebut tidak dapat digunakan karena dipesan oleh sistem.'])->withInput();
         }
 
-        $order = ! empty($validated['order_id']) ? Order::with('package')->find($validated['order_id']) : null;
-        $theme = Theme::with('package')->findOrFail($validated['theme_id']);
-        $package = $order?->package ?? $theme->package;
+        $order = ! empty($validated['order_id']) ? Order::with('package')->lockForUpdate()->findOrFail($validated['order_id']) : null;
+        if ($order?->invitation()->exists()) {
+            throw ValidationException::withMessages(['order_id' => 'Pesanan ini sudah memiliki undangan. Silakan sunting undangan tersebut.']);
+        }
+
+        $theme = Theme::with(['package', 'category'])->findOrFail($validated['theme_id']);
+        $package = $order ? $order->package : Package::where('slug', $theme->minimumTier())->firstOrFail();
+        $this->validateTheme($theme, $package);
+        $options = $this->invitationOptions($request, $package->rules(), array_keys($rules));
+        $akad = Carbon::parse($validated['akad_at'], $validated['timezone'])->setTimezone(config('app.timezone'));
+        $reception = ! empty($validated['reception_at'])
+            ? Carbon::parse($validated['reception_at'], $validated['timezone'])->setTimezone(config('app.timezone'))
+            : null;
 
         $locations = [
             [
                 'label' => 'Akad Nikah',
                 'venue' => $validated['venue_akad'],
                 'address' => $validated['address_akad'] ?? $validated['venue_akad'],
-                'maps_url' => $validated['maps_akad'] ?? ('https://maps.google.com/?q=' . urlencode($validated['venue_akad'])),
+                'maps_url' => $validated['maps_akad'] ?? ('https://maps.google.com/?q='.urlencode($validated['venue_akad'])),
                 'time_range' => null,
             ],
         ];
 
-        $maxLocations = $package?->location_limit ?? 1;
-        if ($maxLocations >= 2 && ! empty($validated['venue_reception'])) {
+        if ($reception || ! empty($validated['venue_reception'])) {
+            $validated['venue_reception'] ??= $validated['venue_akad'];
             $locations[] = [
                 'label' => 'Resepsi Pernikahan',
                 'venue' => $validated['venue_reception'],
                 'address' => $validated['address_reception'] ?? $validated['venue_reception'],
-                'maps_url' => $validated['maps_reception'] ?? ('https://maps.google.com/?q=' . urlencode($validated['venue_reception'])),
+                'maps_url' => $validated['maps_reception'] ?? ('https://maps.google.com/?q='.urlencode($validated['venue_reception'])),
                 'time_range' => null,
             ];
         }
 
-        $activeDays = $package?->active_days ?? 90;
+        $publishedAt = now();
         $isPublishing = $validated['status'] === 'active';
 
         $invitation = Invitation::create([
+            ...$options,
+            'package_id' => $package->id,
             'order_id' => $order?->id,
             'theme_id' => $theme->id,
             'slug' => strtolower($validated['slug']),
@@ -233,58 +265,226 @@ class DashboardController extends Controller
             'bride_name' => $validated['bride_name'],
             'bride_full_name' => $validated['bride_full_name'] ?? $validated['bride_name'],
             'bride_parents' => $validated['bride_parents'] ?? null,
-            'akad_at' => $validated['akad_at'],
-            'reception_at' => $validated['reception_at'] ?? $validated['akad_at'],
+            'akad_at' => $akad,
+            'reception_at' => $reception,
             'timezone' => $validated['timezone'],
             'locations_json' => $locations,
-            'music_preset' => $validated['music_preset'] ?: 'canon-in-d',
-            'allow_youtube_music' => (bool) ($validated['allow_youtube_music'] ?? false),
             'moderate_wishes' => (bool) ($validated['moderate_wishes'] ?? false),
             'status' => $validated['status'],
-            'published_at' => $isPublishing ? now() : null,
-            'active_until' => $isPublishing ? now()->addDays($activeDays) : null,
+            'published_at' => $isPublishing ? $publishedAt : null,
+            'active_until' => $isPublishing ? $package->expiresAt($publishedAt) : null,
         ]);
 
         if ($order && $isPublishing) {
             $order->update(['status' => 'selesai']);
         }
 
-        return back()->with('dashboard_success', 'Undangan klien "/u/' . $invitation->slug . '" berhasil dibuat!');
+        return back()->with('dashboard_success', 'Undangan klien "/u/'.$invitation->slug.'" berhasil dibuat!');
+    }
+
+    private function validateTheme(Theme $theme, ?Package $package): void
+    {
+        if (! $theme->is_active || ! $package || ! $theme->allowsTier($package->slug)) {
+            throw ValidationException::withMessages(['theme_id' => 'Pilih tema aktif yang sesuai. Tema ini memerlukan paket '.$theme->minimumPlan()['name'].' atau lebih tinggi.']);
+        }
+    }
+
+    /** @param list<string> $otherFields */
+    private function invitationOptions(Request $request, array $plan, array $otherFields, ?Invitation $invitation = null): array
+    {
+        $rules = [
+            'music_preset' => $plan['music'] ? ['nullable', Rule::in(array_keys(Theme::musicCatalog()))] : ['prohibited'],
+            'bank' => ['nullable', 'required_with:number,holder', 'string', 'max:60'],
+            'number' => ['nullable', 'required_with:bank,holder', 'digits_between:4,40'],
+            'holder' => ['nullable', 'required_with:bank,number', 'string', 'max:100'],
+            'qris' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.(config('packages.image_mb') * 1024)],
+            'remove_qris' => ['nullable', 'boolean'],
+        ];
+        if (! $plan['gift']) {
+            foreach (['bank', 'number', 'holder', 'qris', 'remove_qris'] as $field) {
+                $rules[$field] = ['prohibited'];
+            }
+        }
+        $this->rejectUnexpectedFields($request, [...$otherFields, ...array_keys($rules)]);
+        $values = $request->validate($rules, [
+            'music_preset.prohibited' => Package::unlockMessage('music'),
+            'music_preset.in' => 'Silakan pilih musik dari daftar yang tersedia.',
+            'prohibited' => Package::unlockMessage('gift'),
+            'required_with' => 'Lengkapi nama bank, nomor rekening dan nama pemilik.',
+            'number.digits_between' => 'Nomor rekening harus berisi 4 sampai 40 angka.',
+            'qris.prohibited' => Package::unlockMessage('gift'),
+            'qris.*' => 'Gunakan gambar QRIS JPG, PNG atau WebP hingga '.config('packages.image_mb').' MB.',
+        ]);
+
+        $options = [];
+        if (array_key_exists('music_preset', $values)) {
+            $options['music_preset'] = $values['music_preset'];
+        }
+        if (array_key_exists('bank', $values)) {
+            $accounts = $invitation?->bank_accounts_json ?? [];
+            if (filled($values['bank'])) {
+                $accounts[0] = array_intersect_key($values, array_flip(['bank', 'number', 'holder']));
+            } else {
+                unset($accounts[0]);
+            }
+            $options['bank_accounts_json'] = array_values($accounts);
+        }
+        if ($request->hasFile('qris')) {
+            $options['qris_path'] = $request->file('qris')->store('qris', 'public');
+            if (! $options['qris_path']) {
+                throw ValidationException::withMessages(['qris' => 'Gambar QRIS gagal disimpan. Silakan coba kembali.']);
+            }
+        } elseif ($request->boolean('remove_qris')) {
+            $options['qris_path'] = null;
+        }
+
+        return $options;
+    }
+
+    private function authorizeEditor(Request $request, Invitation $invitation): void
+    {
+        abort_unless($request->user()->isAdmin() || $invitation->order?->user_id === $request->user()->id, 403);
+    }
+
+    public function updateInvitation(Request $request, Invitation $invitation): RedirectResponse
+    {
+        $this->authorizeEditor($request, $invitation);
+
+        return DB::transaction(function () use ($request, $invitation): RedirectResponse {
+            $invitation = Invitation::lockForUpdate()->findOrFail($invitation->id);
+            $package = $invitation->effectivePackage();
+            $plan = $invitation->rules();
+            $validated = $request->validate([
+                'theme_id' => ['sometimes', 'integer', 'exists:themes,id'],
+                'publish' => ['sometimes', 'accepted'],
+                'remove_locked' => ['sometimes', 'accepted'],
+            ], ['theme_id.*' => 'Silakan pilih tema yang tersedia.']);
+            $theme = Theme::with(['category', 'package'])->findOrFail($validated['theme_id'] ?? $invitation->theme_id);
+            if (! $invitation->legacy_package || $theme->id !== $invitation->theme_id) {
+                $this->validateTheme($theme, $package);
+            }
+
+            if ($request->boolean('publish')) {
+                abort_unless($request->user()->isAdmin() && $invitation->status === 'draft', 403);
+                $this->validateCapacity($invitation, $plan);
+                $invitation->published_at = now();
+                $invitation->active_until = $package->expiresAt($invitation->published_at);
+                $invitation->status = 'active';
+                $invitation->order?->update(['status' => 'selesai']);
+            }
+            $options = $this->invitationOptions($request, $plan, ['theme_id', 'publish', 'remove_locked'], $invitation);
+            $oldQris = $invitation->qris_path;
+            $invitation->fill($options);
+            if ($request->boolean('publish') && $request->boolean('remove_locked')) {
+                if (! $plan['music']) {
+                    $invitation->music_preset = null;
+                    $invitation->allow_youtube_music = false;
+                }
+                if (! $plan['gift']) {
+                    $invitation->bank_accounts_json = null;
+                    $invitation->qris_path = null;
+                }
+            }
+            if ($request->boolean('publish') && $invitation->hasLockedContent()) {
+                throw ValidationException::withMessages(['publish' => 'Draf masih memuat musik atau amplop digital di luar paket. Periksa draf atau naik paket sebelum terbit.']);
+            }
+            $invitation->package_id = $package->id;
+            $invitation->theme_id = $theme->id;
+            $invitation->save();
+            if ($invitation->wasChanged('theme_id')) {
+                $invitation->order?->update(['theme_id' => $theme->id]);
+            }
+
+            if ($oldQris && $oldQris !== $invitation->qris_path) {
+                DB::afterCommit(fn () => Storage::disk('public')->delete($oldQris));
+            }
+
+            return back()->with('dashboard_success', 'Perubahan undangan berhasil disimpan.');
+        });
+    }
+
+    private function validateCapacity(Invitation $invitation, array $plan): void
+    {
+        if ($invitation->galleries()->count() > $plan['photos']) {
+            throw ValidationException::withMessages(['photo' => Package::limitMessage($plan, 'photos').' Data tetap tersimpan.']);
+        }
+        if ($plan['guests'] !== null && $invitation->rsvpWishes()->sum('guest_count') > $plan['guests']) {
+            throw ValidationException::withMessages(['guest_count' => Package::limitMessage($plan, 'guests').' Data tetap tersimpan.']);
+        }
+    }
+
+    public function upgradeInvitation(Request $request, Invitation $invitation): RedirectResponse
+    {
+        $this->rejectUnexpectedFields($request, ['package_id']);
+        $data = $request->validate(['package_id' => ['required', 'integer', 'exists:packages,id']]);
+
+        return DB::transaction(function () use ($data, $invitation): RedirectResponse {
+            $invitation = Invitation::lockForUpdate()->findOrFail($invitation->id);
+            $current = $invitation->effectivePackage();
+            $package = Package::findOrFail($data['package_id']);
+            if (Package::rank($package->slug) <= Package::rank($current->slug)) {
+                throw ValidationException::withMessages(['package_id' => 'Silakan pilih paket yang lebih tinggi. Paket lebih rendah hanya untuk undangan baru.']);
+            }
+
+            $this->validateTheme($invitation->theme, $package);
+            $plan = $package->rules();
+            $this->validateCapacity($invitation, $plan);
+            $invitation->legacy_package = false;
+            $invitation->package_id = $package->id;
+            if ($invitation->status !== 'draft') {
+                $invitation->published_at ??= now();
+                $until = $package->expiresAt($invitation->published_at);
+                if ($until->isPast()) {
+                    throw ValidationException::withMessages(['package_id' => 'Masa aktif paket tujuan juga sudah habis. Silakan perpanjang undangan lebih dahulu.']);
+                }
+                $invitation->status = 'active';
+                if (! $invitation->active_until || $until->greaterThan($invitation->active_until)) {
+                    $invitation->active_until = $until;
+                }
+            }
+            $invitation->save();
+            $invitation->order?->update(['package_id' => $package->id, 'total_amount' => $package->price]);
+
+            return back()->with('dashboard_success', "Paket {$package->name} aktif. Data undangan tetap tersimpan.");
+        });
     }
 
     public function uploadGallery(Request $request, Invitation $invitation, WebpImageService $webpService): RedirectResponse
     {
+        $this->authorizeEditor($request, $invitation);
+        $this->rejectUnexpectedFields($request, ['photo', 'caption']);
         $request->validate([
-            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.(config('packages.image_mb') * 1024)],
             'caption' => ['nullable', 'string', 'max:120'],
         ], [
+            'photo.required' => 'Pilih foto yang akan diunggah.',
+            'photo.image' => 'Berkas harus berupa foto JPG, PNG atau WebP.',
             'photo.mimes' => 'Format foto wajib JPG, PNG, atau WebP.',
-            'photo.max' => 'Ukuran foto maksimal 5 MB.',
+            'photo.max' => 'Ukuran foto maksimal '.config('packages.image_mb').' MB.',
         ]);
 
-        $package = $invitation->effectivePackage();
-        $photoLimit = $package?->photo_limit ?? 6;
-        $currentCount = $invitation->galleries()->count();
+        return DB::transaction(function () use ($request, $invitation, $webpService): RedirectResponse {
+            $invitation = Invitation::lockForUpdate()->findOrFail($invitation->id);
+            $plan = $invitation->rules();
+            $currentCount = $invitation->galleries()->count();
+            if ($currentCount >= $plan['photos']) {
+                throw ValidationException::withMessages(['photo' => Package::limitMessage($plan, 'photos')]);
+            }
 
-        if ($currentCount >= $photoLimit) {
-            return back()->withErrors([
-                'photo' => "Kuota foto paket {$package?->name} penuh (maksimal {$photoLimit} foto).",
+            try {
+                $webpPath = $webpService->storeAsWebp($request->file('photo'), 'galleries/'.$invitation->id);
+            } catch (RuntimeException $e) {
+                return back()->withErrors(['photo' => $e->getMessage()]);
+            }
+
+            $invitation->galleries()->create([
+                'file_path_webp' => $webpPath,
+                'caption' => $request->input('caption') ?: 'Momen Bahagia '.$invitation->couple_names,
+                'sort_order' => $invitation->galleries()->max('sort_order') + 1,
             ]);
-        }
 
-        try {
-            $webpPath = $webpService->storeAsWebp($request->file('photo'), 'galleries/' . $invitation->id);
-        } catch (RuntimeException $e) {
-            return back()->withErrors(['photo' => $e->getMessage()]);
-        }
-
-        $invitation->galleries()->create([
-            'file_path_webp' => $webpPath,
-            'caption' => $request->input('caption') ?: 'Momen Bahagia ' . $invitation->couple_names,
-            'sort_order' => $currentCount + 1,
-        ]);
-
-        return back()->with('dashboard_success', 'Foto berhasil dikonversi ke WebP dan ditambahkan ke galeri ' . $invitation->couple_names . '.');
+            return back()->with('dashboard_success', 'Foto berhasil dikonversi ke WebP dan ditambahkan ke galeri '.$invitation->couple_names.'.');
+        });
     }
 
     public function deleteGalleryPhoto(InvitationGallery $gallery): RedirectResponse

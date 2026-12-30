@@ -30,9 +30,9 @@ class InviteSpaceTest extends TestCase
         $response->assertSee('InviteSpace');
         $response->assertSee('Satu Tautan untuk Hari Bahagia');
         $response->assertSee('Ivory Linen Whisper');
-        $response->assertSee('Rp 75.000');
-        $response->assertSee('Rp 150.000');
-        $response->assertSee('Rp 300.000');
+        $response->assertSee('Rp 49.000');
+        $response->assertSee('Rp 99.000');
+        $response->assertSee('Rp 149.000');
         $response->assertDontSee('15.400+');
         $this->assertSame(3, Package::count());
     }
@@ -66,7 +66,8 @@ class InviteSpaceTest extends TestCase
         $this->get("/design/{$theme->slug}")
             ->assertStatus(200)
             ->assertSee($theme->name)
-            ->assertSee('Uji Coba Nama Tamu Kustom');
+            ->assertSee('Tautan personal per tamu tersedia mulai paket Premium.')
+            ->assertDontSee('guestTesterInput', false);
 
         $this->postJson("/themes/{$theme->slug}/like")
             ->assertStatus(200)
@@ -197,9 +198,8 @@ class InviteSpaceTest extends TestCase
 
         $this->get("/demo/{$minimalistTheme->slug}")
             ->assertStatus(200)
-            ->assertSee('Lagu Pernikahan Indonesia')
-            ->assertSee('Akad')
-            ->assertSee('Payung Teduh');
+            ->assertDontSee('wedding-music.js')
+            ->assertSee('Musik latar pilihan tersedia mulai paket Premium.');
 
         $this->get("/design/{$islamicTheme->slug}")
             ->assertStatus(200)

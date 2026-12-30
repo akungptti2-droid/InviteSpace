@@ -88,7 +88,7 @@
                                                 {{ $order->theme?->name ?? 'Permintaan Desain Custom' }}
                                             </span>
                                             @if ($order->package)
-                                                <span class="text-[11px] text-muted">Paket {{ $order->package->name }} ({{ $order->package->formatted_price }})</span>
+                                                <span class="text-[11px] text-muted">Paket {{ $order->package->name }} ({{ $order->formatted_total }}) {{ $order->package->rules()['priority'] ? '· Prioritas bantuan admin' : '' }}</span>
                                             @endif
                                             @if ($order->notes)
                                                 <p class="text-[11px] text-muted mt-1 line-clamp-2 italic">"{{ $order->notes }}"</p>
@@ -100,7 +100,7 @@
                                                 @method('PATCH')
                                                 <select name="status" onchange="this.form.submit()"
                                                         class="w-full px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer {{ $order->status === 'selesai' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : ($order->status === 'diproses' ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-linen border-sand text-ink') }}">
-                                                    <option value="pending" {{ $order->status === 'pending' ? 'selected' : '' }}>Pending</option>
+                                                    <option value="pending" {{ $order->status === 'pending' ? 'selected' : '' }}>Menunggu</option>
                                                     <option value="diproses" {{ $order->status === 'diproses' ? 'selected' : '' }}>Diproses</option>
                                                     <option value="selesai" {{ $order->status === 'selesai' ? 'selected' : '' }}>Selesai</option>
                                                 </select>
@@ -246,20 +246,20 @@
                         @forelse ($invitations as $inv)
                             @php
                                 $pkg = $inv->effectivePackage();
-                                $photoLimit = $pkg?->photo_limit ?? 6;
+                                $photoLimit = $inv->rules()['photos'];
                             @endphp
                             <div class="p-5 space-y-4">
                                 <div class="flex flex-wrap items-start justify-between gap-3">
                                     <div>
                                         <div class="flex items-center gap-2">
                                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $inv->isAccessiblePublicly() ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-700' }}">
-                                                {{ $inv->isAccessiblePublicly() ? 'Aktif' : $inv->status }}
+                                                {{ $inv->isAccessiblePublicly() ? 'Aktif' : ($inv->isExpired() ? 'Berakhir' : 'Draf') }}
                                             </span>
                                             <span class="text-xs font-semibold text-gold-dark">{{ $pkg?->name ?? '-' }}</span>
                                             <span class="text-[11px] text-muted">• {{ $inv->timezone_label }} • {{ $inv->rsvp_wishes_count }} RSVP</span>
                                         </div>
                                         <h3 class="font-editorial text-2xl font-semibold text-ink mt-1">{{ $inv->couple_names }}</h3>
-                                        <p class="text-[11px] font-mono text-muted">/u/{{ $inv->slug }} • {{ $inv->active_until ? 's/d ' . $inv->active_until->format('d M Y') : 'Draft' }}</p>
+                                        <p class="text-[11px] font-mono text-muted">/u/{{ $inv->slug }} • {{ $inv->active_until ? 'hingga ' . $inv->active_until->copy()->timezone($inv->timezone)->format('d M Y H.i').' '.$inv->timezone_label : 'Draf' }}</p>
                                     </div>
                                     <div class="flex flex-wrap items-center gap-2">
                                         <a href="{{ route('invitations.show', $inv) }}" target="_blank" rel="noopener"
@@ -271,7 +271,7 @@
                                     </div>
                                 </div>
 
-                                {{-- WebP Gallery Upload --}}
+                                <x-invitation-editor :invitation="$inv" :themes="$themes" :packages="$packages" :music-catalog="$musicCatalog" />
                                 <div class="p-3.5 rounded-2xl bg-ivory/80 border border-sand space-y-2.5">
                                     <div class="flex items-center justify-between text-[11px]">
                                         <span class="font-semibold text-ink">Galeri WebP ({{ $inv->galleries->count() }} / {{ $photoLimit }} foto)</span>
@@ -291,12 +291,7 @@
                                             @endforeach
                                         </div>
                                     @endif
-                                    <form action="{{ route('dashboard.invitations.gallery.store', $inv) }}" method="POST" enctype="multipart/form-data" class="flex flex-wrap gap-2 items-center">
-                                        @csrf
-                                        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required class="text-[11px] flex-1 min-w-[160px]">
-                                        <input type="text" name="caption" placeholder="Caption (opsional)" class="px-2.5 py-1.5 rounded-lg border border-sand bg-white text-[11px] w-36">
-                                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-ink text-ivory text-[11px] font-semibold cursor-pointer">Unggah WebP</button>
-                                    </form>
+
                                 </div>
                             </div>
                         @empty
@@ -310,15 +305,17 @@
                     <h2 class="font-editorial text-2xl font-semibold text-ink">Terbitkan Undangan Klien</h2>
                     <p class="text-xs text-muted mt-0.5">Buat tautan unik <code>/u/slug</code> dari pesanan masuk.</p>
 
-                    <form action="{{ route('dashboard.invitations.store') }}" method="POST" class="mt-4 space-y-3 text-xs">
+                    <form action="{{ route('dashboard.invitations.store') }}" method="POST" id="new-invitation" enctype="multipart/form-data" class="mt-4 space-y-3 text-xs">
                         @csrf
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block font-semibold text-ink mb-1">Hubungkan Pesanan</label>
                                 <select name="order_id" class="w-full px-3 py-2 rounded-xl border border-sand bg-ivory/60">
-                                    <option value="">-- Tanpa Order --</option>
-                                    @foreach ($orders as $ord)
-                                        <option value="{{ $ord->id }}">{{ $ord->order_code }} ({{ $ord->couple_names }})</option>
+                                    <option value="">Ikuti paket minimum tema</option>
+                                    @foreach ($availableOrders as $ord)
+                                        @if ($ord->package)
+                                            <option data-tier="{{ $ord->package->slug }}" data-theme="{{ $ord->theme_id }}" value="{{ $ord->id }}">{{ $ord->order_code }} · {{ $ord->package->name }} ({{ $ord->couple_names }})</option>
+                                        @endif
                                     @endforeach
                                 </select>
                             </div>
@@ -326,7 +323,9 @@
                                 <label class="block font-semibold text-ink mb-1">Tema *</label>
                                 <select name="theme_id" required class="w-full px-3 py-2 rounded-xl border border-sand bg-ivory/60">
                                     @foreach ($themes as $t)
-                                        <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->package->name }})</option>
+                                        @if ($t->is_active)
+                                            <option data-tier="{{ $t->minimumTier() }}" data-allowed="{{ implode(',', array_filter(array_keys(config('packages.tiers')), fn ($slug) => $t->allowsTier($slug))) }}" value="{{ $t->id }}">{{ $t->name }} ({{ $t->minimumPlan()['name'] }})</option>
+                                        @endif
                                     @endforeach
                                 </select>
                             </div>
@@ -341,7 +340,7 @@
                                 <label class="block font-semibold text-ink mb-1">Status *</label>
                                 <select name="status" class="w-full px-3 py-2 rounded-xl border border-sand bg-ivory/60">
                                     <option value="active">Aktif (Terbit)</option>
-                                    <option value="draft">Draft</option>
+                                    <option value="draft">Draf</option>
                                 </select>
                             </div>
                         </div>
@@ -378,22 +377,45 @@
                         </div>
 
                         <div>
-                            <label class="block font-semibold text-ink mb-1">Lokasi Resepsi (Premium/Exclusive)</label>
+                            <label class="block font-semibold text-ink mb-1">Waktu resepsi</label>
+                            <input type="datetime-local" name="reception_at" class="mb-3 w-full px-3 py-2 rounded-xl border border-sand bg-ivory/60">
+                            <label class="block font-semibold text-ink mb-1">Lokasi resepsi</label>
                             <input type="text" name="venue_reception" placeholder="Gedung Resepsi" class="w-full px-3 py-2 rounded-xl border border-sand bg-ivory/60">
                         </div>
 
-                        <div>
-                            <label class="block font-semibold text-ink mb-1">Musik Latar (Default Bebas Royalti)</label>
-                            <select name="music_preset" class="w-full px-3 py-2 rounded-xl border border-sand bg-ivory/60">
-                                <option value="canon-in-d">Canon in D (Instrumen Offline)</option>
-                                <option value="gamelan-pelog">Gamelan Pelog (Instrumen Offline)</option>
-                                @foreach ($musicCatalog as $k => $track)
-                                    @if ($track['type'] === 'youtube')
-                                        <option value="{{ $k }}">{{ $track['title'] }} — {{ $track['artist'] }} (YouTube Opsional)</option>
-                                    @endif
-                                @endforeach
-                            </select>
-                        </div>
+                        <p data-plan-summary class="text-forest font-semibold"></p>
+                        <x-package-options :music-catalog="$musicCatalog" />
+                        <script>
+                            const packageRules = @json(config('packages.tiers'));
+                            const creator = document.getElementById('new-invitation');
+                            const orderSelect = creator.elements.order_id;
+                            const themeSelect = creator.elements.theme_id;
+                            function syncInvitationOptions() {
+                                const ordered = orderSelect.selectedOptions[0]?.dataset.tier;
+                                for (const option of themeSelect.options) {
+                                    option.disabled = !!ordered && !option.dataset.allowed.split(',').includes(ordered);
+                                    option.dataset.label ??= option.textContent;
+                                    option.textContent = option.disabled ? '🔒 ' + option.dataset.label : option.dataset.label;
+                                }
+                                if (themeSelect.selectedOptions[0]?.disabled) {
+                                    themeSelect.value = [...themeSelect.options].find(option => !option.disabled)?.value || '';
+                                }
+                                const plan = packageRules[ordered || themeSelect.selectedOptions[0]?.dataset.tier];
+                                if (!plan) return;
+                                creator.querySelector('[data-plan-summary]').textContent = plan.name + ' · ' + plan.months + ' bulan · Maksimal ' + plan.photos + ' foto';
+                                creator.querySelectorAll('[data-feature]').forEach(el => {
+                                    el.hidden = el.disabled = !plan[el.dataset.feature];
+                                });
+                                creator.querySelectorAll('[data-lock]').forEach(el => el.hidden = plan[el.dataset.lock]);
+                            }
+                            orderSelect.addEventListener('change', () => {
+                                const theme = orderSelect.selectedOptions[0]?.dataset.theme;
+                                if (theme) themeSelect.value = theme;
+                                syncInvitationOptions();
+                            });
+                            themeSelect.addEventListener('change', syncInvitationOptions);
+                            syncInvitationOptions();
+                        </script>
 
                         <label class="flex items-center gap-2 text-[11px] text-ink cursor-pointer">
                             <input type="checkbox" name="moderate_wishes" value="1" class="rounded border-sand">
@@ -487,8 +509,8 @@
                                     <td class="px-5 py-3.5 font-semibold text-ink">{{ $theme->name }}</td>
                                     <td class="px-5 py-3.5 text-muted">{{ $theme->category->name }}</td>
                                     <td class="px-5 py-3.5">
-                                        <span class="font-semibold text-ink">{{ $theme->package->name }}</span>
-                                        <span class="text-muted">({{ $theme->package->formatted_price }})</span>
+                                        <span class="font-semibold text-ink">{{ $theme->minimumPlan()['name'] }}</span>
+                                        <span class="text-muted">({{ \App\Models\Package::priceLabel($theme->minimumPlan()['price']) }})</span>
                                     </td>
                                     <td class="px-5 py-3.5 text-muted">{{ number_format($theme->views_count) }} / ♥ {{ $theme->likes_count }}</td>
                                     <td class="px-5 py-3.5">

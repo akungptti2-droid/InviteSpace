@@ -22,7 +22,7 @@
         <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center sm:justify-between gap-2">
             <p class="flex items-center gap-2">
                 <span class="inline-flex h-1.5 w-1.5 rounded-full bg-gold"></span>
-                <span>InviteSpace — <strong>{{ config('invitespace.tagline') }}</strong> • 3 Paket Transparan Mulai Rp75.000</span>
+                <span>InviteSpace — <strong>{{ config('invitespace.tagline') }}</strong> • Paket mulai {{ \App\Models\Package::priceLabel(min(array_column(config('packages.tiers'), 'price'))) }}</span>
             </p>
             <a href="{{ route('catalog.index') }}" class="underline underline-offset-4 hover:text-gold transition font-medium">
                 Jelajahi Katalog Desain →

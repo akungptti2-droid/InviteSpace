@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Invitation;
+use App\Models\Package;
 use App\Models\RsvpWish;
 use App\Models\Theme;
 use App\Services\QrCodeSvgService;
@@ -10,6 +11,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -17,14 +20,15 @@ class InvitationController extends Controller
 {
     public function show(Request $request, Invitation $invitation): View|Response
     {
-        $invitation->load(['theme.category', 'theme.package', 'order.package', 'galleries']);
+        $invitation->load(['package', 'theme.category', 'theme.package', 'order.package', 'galleries']);
 
         $isOwnerOrAdmin = $request->user() && (
             $request->user()->isAdmin()
             || ($invitation->order && $invitation->order->user_id === $request->user()->id)
         );
 
-        if (! $invitation->isAccessiblePublicly() && ! $isOwnerOrAdmin) {
+        $preview = $isOwnerOrAdmin && $request->boolean('preview');
+        if (! $invitation->isAccessiblePublicly() && ! $preview) {
             return response()->view('invitation.expired', compact('invitation'), 410);
         }
 
@@ -32,10 +36,17 @@ class InvitationController extends Controller
             $invitation->increment('views_count');
         }
 
-        $theme = $invitation->theme;
+        $theme = clone $invitation->theme;
+        if (! $invitation->legacy_package) {
+            $theme->couple_names = $invitation->couple_names;
+            $theme->event_date = $invitation->formatted_event_date;
+            $theme->event_venue = $invitation->locations_json[0]['venue'] ?? $theme->event_venue;
+            $theme->thumbnail_image = $invitation->galleries->first()?->url ?? $theme->thumbnail_image;
+        }
         $package = $invitation->effectivePackage();
 
-        $guestName = trim((string) $request->query('to', 'Bapak/Ibu/Saudara/i'));
+        $plan = $invitation->rules();
+        $guestName = $plan['personal'] && is_string($request->query('to')) ? trim($request->query('to')) : '';
         if ($guestName === '') {
             $guestName = 'Bapak/Ibu/Saudara/i';
         }
@@ -55,6 +66,9 @@ class InvitationController extends Controller
 
         return view('demo.show', [
             'mode' => 'client',
+            'preview' => $preview,
+            'remainingGuests' => $plan['guests'] === null ? null : max(0, $plan['guests'] - $invitation->rsvpWishes()->sum('guest_count')),
+            'plan' => $plan,
             'invitation' => $invitation,
             'package' => $package,
             'theme' => $theme,
@@ -70,6 +84,13 @@ class InvitationController extends Controller
 
     public function storeRsvp(Request $request, Invitation $invitation): JsonResponse|RedirectResponse
     {
+        return DB::transaction(function () use ($request, $invitation): JsonResponse|RedirectResponse {
+            return $this->recordRsvp($request, Invitation::lockForUpdate()->findOrFail($invitation->id));
+        }, 3);
+    }
+
+    private function recordRsvp(Request $request, Invitation $invitation): JsonResponse|RedirectResponse
+    {
         if (! $invitation->isAccessiblePublicly()) {
             return $request->expectsJson()
                 ? response()->json(['message' => 'Masa aktif undangan telah berakhir.'], 410)
@@ -77,7 +98,7 @@ class InvitationController extends Controller
         }
 
         $package = $invitation->effectivePackage();
-        if ($package && ! $package->allow_rsvp) {
+        if ($invitation->legacy_package && ! $package->allow_rsvp) {
             return $request->expectsJson()
                 ? response()->json(['message' => 'Fitur RSVP tidak aktif pada paket ini.'], 403)
                 : back()->withErrors(['rsvp' => 'Fitur RSVP tidak aktif pada paket ini.']);
@@ -90,15 +111,22 @@ class InvitationController extends Controller
                 : back();
         }
 
+        $this->rejectUnexpectedFields($request, ['guest_name', 'guest_count', 'message', 'attendance', 'website']);
         $validated = $request->validate([
             'guest_name' => ['required', 'string', 'max:100'],
             'attendance' => ['required', 'in:hadir,tidak_hadir,ragu'],
-            'guest_count' => ['required', 'integer', 'min:1', 'max:10'],
+            'guest_count' => ['required', 'integer', 'min:1', 'max:'.config('packages.guests_per_response')],
             'message' => ['required', 'string', 'max:500'],
         ], [
+            'guest_count.*' => 'Jumlah tamu harus antara 1 dan '.config('packages.guests_per_response').' orang per jawaban.',
             'guest_name.required' => 'Mohon tuliskan nama Anda.',
             'message.required' => 'Mohon tuliskan ucapan & doa untuk mempelai.',
         ]);
+
+        $plan = $invitation->rules();
+        if ($plan['guests'] !== null && $invitation->rsvpWishes()->sum('guest_count') + $validated['guest_count'] > $plan['guests']) {
+            throw ValidationException::withMessages(['guest_count' => Package::limitMessage($plan, 'guests')]);
+        }
 
         // Duplicate prevention within last 5 minutes
         $isDuplicate = RsvpWish::where('invitation_id', $invitation->id)
@@ -115,7 +143,7 @@ class InvitationController extends Controller
                 : back()->withErrors(['message' => $msg]);
         }
 
-        $ipHash = hash('sha256', (string) $request->ip() . config('app.key'));
+        $ipHash = hash('sha256', (string) $request->ip().config('app.key'));
         $isApproved = ! $invitation->moderate_wishes;
 
         $wish = RsvpWish::create([
@@ -170,7 +198,7 @@ class InvitationController extends Controller
         ];
 
         if ($request->boolean('download')) {
-            $headers['Content-Disposition'] = 'attachment; filename="qr-' . $invitation->slug . '.svg"';
+            $headers['Content-Disposition'] = 'attachment; filename="qr-'.$invitation->slug.'.svg"';
         }
 
         return response($svg, 200, $headers);
@@ -184,7 +212,7 @@ class InvitationController extends Controller
             403
         );
 
-        $filename = 'rekap-rsvp-' . $invitation->slug . '.csv';
+        $filename = 'rekap-rsvp-'.$invitation->slug.'.csv';
         $wishes = $invitation->rsvpWishes()->orderBy('created_at')->get();
 
         return response()->streamDownload(function () use ($wishes): void {
@@ -201,7 +229,7 @@ class InvitationController extends Controller
                     $wish->guest_count,
                     $wish->message,
                     $wish->is_approved ? 'Ya' : 'Menunggu/Disembunyikan',
-                    $wish->created_at?->timezone('Asia/Jakarta')->format('Y-m-d H:i') . ' WIB',
+                    $wish->created_at?->timezone('Asia/Jakarta')->format('Y-m-d H:i').' WIB',
                 ]);
             }
 
@@ -211,4 +239,3 @@ class InvitationController extends Controller
         ]);
     }
 }
-
