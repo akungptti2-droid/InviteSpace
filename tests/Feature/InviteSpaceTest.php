@@ -30,6 +30,8 @@ class InviteSpaceTest extends TestCase
         $response->assertSee('InviteSpace');
         $response->assertSee('Satu Tautan untuk Hari Bahagia');
         $response->assertSee('Ivory Linen Whisper');
+        $response->assertSee('+62 819-3275-3198');
+        $response->assertSee('https://wa.me/6281932753198?text=Halo%20InviteSpace');
         $response->assertSee('Rp 49.000');
         $response->assertSee('Rp 99.000');
         $response->assertSee('Rp 149.000');
@@ -124,7 +126,7 @@ class InviteSpaceTest extends TestCase
             'couple_names' => 'Siti & Andi',
             'order_type' => 'template',
             'referral_code' => 'MUA-TEGAL99',
-        ])->assertRedirect()->assertSessionHas('order_success');
+        ])->assertRedirect()->assertSessionHas('order_success.wa_url', fn (string $url): bool => str_starts_with($url, 'https://wa.me/6281932753198?text=Halo%20InviteSpace'));
 
         $this->assertDatabaseHas(Order::class, [
             'customer_name' => 'Siti Aminah',

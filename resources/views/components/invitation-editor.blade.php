@@ -81,7 +81,7 @@
                     <button class="cursor-pointer font-bold text-forest underline" name="package_id" value="{{ $target->id }}">Konfirmasi naik ke {{ $target->name }} setelah pembayaran (harga paket {{ $target->formatted_price }})</button>
                 </form>
             @else
-                <a class="inline-block mr-3 font-bold underline text-forest" href="https://wa.me/{{ config('invitespace.whatsapp_number') }}?text={{ rawurlencode('Halo, saya ingin naik ke paket '.$target->name.' untuk undangan '.$invitation->slug.'. Mohon informasi pembayarannya.') }}">Ajukan naik ke {{ $target->name }} melalui WhatsApp</a>
+                <a class="inline-block mr-3 font-bold underline text-forest" href="{{ config('invitespace.whatsapp_url') }}{{ rawurlencode('Halo, saya ingin naik ke paket '.$target->name.' untuk undangan '.$invitation->slug.'. Mohon informasi pembayarannya.') }}">Ajukan naik ke {{ $target->name }} melalui WhatsApp</a>
             @endif
         @endif
     @endforeach

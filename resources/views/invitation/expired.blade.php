@@ -20,7 +20,7 @@
                 <a href="{{ route('home') }}" class="px-6 py-3 rounded-full bg-forest hover:bg-ink text-ivory text-xs font-semibold transition">
                     Kembali ke Beranda
                 </a>
-                <a href="https://wa.me/{{ config('invitespace.whatsapp_number') }}?text={{ rawurlencode('Halo, saya ingin memperpanjang atau menaikkan paket undangan '.$invitation->slug) }}" class="px-6 py-3 rounded-full border border-sand hover:border-gold text-ink text-xs font-semibold transition">
+                <a href="{{ config('invitespace.whatsapp_url') }}{{ rawurlencode('Halo, saya ingin memperpanjang atau menaikkan paket undangan '.$invitation->slug) }}" class="px-6 py-3 rounded-full border border-sand hover:border-gold text-ink text-xs font-semibold transition">
                     Hubungi admin
                 </a>
             </div>

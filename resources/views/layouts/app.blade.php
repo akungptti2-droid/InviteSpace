@@ -217,6 +217,7 @@
 
             <div class="mt-12 pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ivory/50">
                 <p>&copy; {{ date('Y') }} InviteSpace — {{ config('invitespace.tagline') }}.</p>
+                <a class="hover:text-gold transition" href="{{ config('invitespace.whatsapp_url') }}{{ rawurlencode('Halo InviteSpace, saya ingin berkonsultasi tentang undangan digital.') }}">WhatsApp admin {{ config('invitespace.whatsapp_display') }}</a>
                 <p>{{ config('invitespace.city') }} • {{ config('invitespace.business_email') }}</p>
             </div>
         </div>

@@ -60,16 +60,15 @@ class Order extends Model
     {
         $amount = $this->total_amount ?: ($this->package?->price ?? 0);
 
-        return 'Rp ' . number_format($amount, 0, ',', '.');
+        return 'Rp '.number_format($amount, 0, ',', '.');
     }
 
     public function whatsappConfirmUrl(): string
     {
-        $wa = preg_replace('/\D+/', '', (string) config('invitespace.whatsapp_number', '6281234567890'));
         $themeName = $this->theme?->name ?? 'Desain Kustom';
         $packageName = $this->package?->name ?? '-';
         $message = implode("\n", [
-            "Halo InviteSpace, saya ingin konfirmasi pesanan undangan digital:",
+            'Halo InviteSpace, saya ingin konfirmasi pesanan undangan digital:',
             "• Kode Pesanan: {$this->order_code}",
             "• Nama Pemesan: {$this->customer_name}",
             "• Nama Pasangan: {$this->couple_names}",
@@ -80,6 +79,6 @@ class Order extends Model
         ]);
         $cleanMessage = implode("\n", array_filter(explode("\n", $message)));
 
-        return 'https://wa.me/' . $wa . '?text=' . rawurlencode($cleanMessage);
+        return config('invitespace.whatsapp_url').rawurlencode($cleanMessage);
     }
 }

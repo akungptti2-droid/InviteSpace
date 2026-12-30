@@ -23,7 +23,7 @@ class InviteSpaceSeeder extends Seeder
             ['email' => 'admin@invitespace.id'],
             [
                 'name' => 'Admin InviteSpace',
-                'whatsapp' => '6281234567890',
+                'whatsapp' => config('invitespace.whatsapp_number'),
                 'password' => Hash::make('admin12345'),
                 'role' => 'admin',
             ]
