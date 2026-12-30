@@ -383,6 +383,8 @@
                             <input type="text" name="venue_reception" placeholder="Gedung Resepsi" class="w-full px-3 py-2 rounded-xl border border-sand bg-ivory/60">
                         </div>
 
+                        <x-couple-cover />
+
                         <p data-plan-summary class="text-forest font-semibold"></p>
                         <x-package-options :music-catalog="$musicCatalog" />
                         <script>

@@ -12,6 +12,7 @@ use App\Models\Theme;
 use App\Services\WebpImageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -23,6 +24,8 @@ use RuntimeException;
 
 class DashboardController extends Controller
 {
+    public function __construct(private readonly WebpImageService $webpService) {}
+
     public function index(Request $request): View
     {
         $user = $request->user();
@@ -293,6 +296,7 @@ class DashboardController extends Controller
     private function invitationOptions(Request $request, array $plan, array $otherFields, ?Invitation $invitation = null): array
     {
         $rules = [
+            'cover_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.(config('packages.image_mb') * 1024)],
             'music_preset' => $plan['music'] ? ['nullable', Rule::in(array_keys(Theme::musicCatalog()))] : ['prohibited'],
             'bank' => ['nullable', 'required_with:number,holder', 'string', 'max:60'],
             'number' => ['nullable', 'required_with:bank,holder', 'digits_between:4,40'],
@@ -307,6 +311,8 @@ class DashboardController extends Controller
         }
         $this->rejectUnexpectedFields($request, [...$otherFields, ...array_keys($rules)]);
         $values = $request->validate($rules, [
+            'cover_photo.max' => 'Ukuran foto mempelai maksimal '.config('packages.image_mb').' MB.',
+            'cover_photo.*' => 'Gunakan foto mempelai berformat JPG, PNG, atau WebP.',
             'music_preset.prohibited' => Package::unlockMessage('music'),
             'music_preset.in' => 'Silakan pilih musik dari daftar yang tersedia.',
             'prohibited' => Package::unlockMessage('gift'),
@@ -317,6 +323,9 @@ class DashboardController extends Controller
         ]);
 
         $options = [];
+        if (isset($values['cover_photo'])) {
+            $options['cover_photo_path'] = $this->storeCoupleCover($values['cover_photo'], $invitation?->cover_photo_path);
+        }
         if (array_key_exists('music_preset', $values)) {
             $options['music_preset'] = $values['music_preset'];
         }
@@ -339,6 +348,22 @@ class DashboardController extends Controller
         }
 
         return $options;
+    }
+
+    private function storeCoupleCover(UploadedFile $photo, ?string $oldPath): string
+    {
+        try {
+            $path = $this->webpService->storeAsWebp($photo, 'couple-covers', maxHeight: WebpImageService::MAX_WIDTH);
+        } catch (RuntimeException $exception) {
+            throw ValidationException::withMessages(['cover_photo' => $exception->getMessage()]);
+        }
+
+        DB::afterRollBack(fn () => Storage::disk('public')->delete($path));
+        if ($oldPath && dirname($oldPath) === 'couple-covers') {
+            DB::afterCommit(fn () => Storage::disk('public')->delete($oldPath));
+        }
+
+        return $path;
     }
 
     private function authorizeEditor(Request $request, Invitation $invitation): void
@@ -449,7 +474,7 @@ class DashboardController extends Controller
         });
     }
 
-    public function uploadGallery(Request $request, Invitation $invitation, WebpImageService $webpService): RedirectResponse
+    public function uploadGallery(Request $request, Invitation $invitation): RedirectResponse
     {
         $this->authorizeEditor($request, $invitation);
         $this->rejectUnexpectedFields($request, ['photo', 'caption']);
@@ -463,7 +488,7 @@ class DashboardController extends Controller
             'photo.max' => 'Ukuran foto maksimal '.config('packages.image_mb').' MB.',
         ]);
 
-        return DB::transaction(function () use ($request, $invitation, $webpService): RedirectResponse {
+        return DB::transaction(function () use ($request, $invitation): RedirectResponse {
             $invitation = Invitation::lockForUpdate()->findOrFail($invitation->id);
             $plan = $invitation->rules();
             $currentCount = $invitation->galleries()->count();
@@ -472,7 +497,7 @@ class DashboardController extends Controller
             }
 
             try {
-                $webpPath = $webpService->storeAsWebp($request->file('photo'), 'galleries/'.$invitation->id);
+                $webpPath = $this->webpService->storeAsWebp($request->file('photo'), 'galleries/'.$invitation->id);
             } catch (RuntimeException $e) {
                 return back()->withErrors(['photo' => $e->getMessage()]);
             }

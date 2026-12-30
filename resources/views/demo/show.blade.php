@@ -31,26 +31,15 @@
     $brideFullName = $isClient ? ($invitation->bride_full_name ?: $brideName) : ($brideName . ' Putri Maharani, S.Ds');
     $brideParents = $isClient ? ($invitation->bride_parents ?: 'Putri Tercinta Kedua Orang Tua') : 'Putri Kedua dari Bapak Ir. Bambang Kusuma & Ibu Siti Rahayu';
 
-    $coverPhoto = ($isClient && $invitation->galleries->isNotEmpty())
-        ? $invitation->galleries->first()->url
-        : ($theme->thumbnail_image ?: '/images/real/couple-bouquet.jpg');
+    $coverPhoto = $theme->thumbnail_image ?: '/images/real/couple-bouquet.jpg';
 
     if ($isClient) {
-        $groomPhoto = '/images/real/groom-portrait.jpg';
-        $bridePhoto = match (true) {
-            $isAdat || $isIslamic => '/images/real/indo-bride-headpiece.jpg',
-            $theme->artwork_style === '3d-glasshouse' => '/images/real/indo-bride-white.jpg',
-            $theme->artwork_style === 'minimalist-mono' => '/images/real/bride-portrait.jpg',
-            default => '/images/real/indo-bride-white.jpg',
-        };
         $venuePhoto = match (true) {
             $theme->category->slug === 'elegan-luxury' => '/images/real/luxury-ballroom.jpg',
             $isAdat => '/images/real/floral-venue.jpg',
             default => '/images/real/reception-hall.jpg',
         };
     } else {
-        $groomPhoto = null;
-        $bridePhoto = null;
         $venuePhoto = null;
     }
 
@@ -194,7 +183,7 @@
         <div class="relative w-full max-w-md h-[86vh] max-h-[740px] rounded-[36px] overflow-hidden shadow-2xl border"
              style="border-color: {{ $surfaceBorder }};">
             {{-- Full-bleed background photograph with gentle Ken Burns zoom --}}
-            <img src="{{ $coverPhoto }}" alt="{{ $theme->couple_names }}"
+            <img src="{{ $coverPhoto }}" alt="{{ $displayCouple }}"
                  class="absolute inset-0 w-full h-full object-cover object-top {{ $legacy || $plan['decorations'] ? 'ken-burns' : '' }}">
             <div class="absolute inset-0 bg-linear-to-b from-black/45 via-black/15 to-black/85"></div>
             <div class="absolute inset-3.5 rounded-[28px] border border-white/30 pointer-events-none"></div>
@@ -300,58 +289,6 @@
             </p>
 
             <div class="mt-8 space-y-6">
-                @if ($isClient)
-                {{-- Groom Card with Real Portrait --}}
-                <div class="p-6 rounded-3xl border" style="background-color: {{ $theme->bg_color }}; border-color: {{ $surfaceBorder }};">
-                        <div class="w-36 h-44 mx-auto rounded-t-full rounded-b-2xl overflow-hidden border-2 shadow-lg"
-                             style="border-color: {{ $theme->accent_color }};">
-                            @if ($groomPhoto)
-                                <img src="{{ $groomPhoto }}" alt="Mempelai Pria {{ $groomName }}" class="w-full h-full object-cover object-top">
-                            @else
-                                <div class="w-full h-full flex items-center justify-center font-bold text-4xl leading-none"
-                                     style="background-color: {{ $theme->accent_color }}; color: #FFFFFF;">
-                                    {{ strtoupper(substr($groomName, 0, 1) . substr($brideName, 0, 1)) }}
-                                </div>
-                            @endif
-                        </div>
-                    <span class="inline-block mt-4 text-[10px] uppercase tracking-[0.2em] font-semibold" style="color: {{ $theme->accent_color }};">Mempelai Pria</span>
-                    <h3 class="{{ $fontClass }} text-3xl font-semibold mt-1">{{ $groomFullName }}</h3>
-                    <p class="text-xs mt-2 leading-relaxed" style="color: {{ $mutedColor }};">
-                        <strong style="color: {{ $theme->text_color }};">{{ $groomParents }}</strong>
-                    </p>
-                    <span class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border"
-                          style="border-color: {{ $surfaceBorder }}; color: {{ $mutedColor }};">
-                        <span>Instagram</span> • <strong>{{ $groomHandle }}</strong>
-                    </span>
-                </div>
-
-                <div class="{{ $fontClass }} text-4xl italic font-light" style="color: {{ $theme->accent_color }};">&amp;</div>
-
-                {{-- Bride Card with Real Portrait --}}
-                <div class="p-6 rounded-3xl border" style="background-color: {{ $theme->bg_color }}; border-color: {{ $surfaceBorder }};">
-                        <div class="w-36 h-44 mx-auto rounded-t-full rounded-b-2xl overflow-hidden border-2 shadow-lg"
-                             style="border-color: {{ $theme->accent_color }};">
-                            @if ($bridePhoto)
-                                <img src="{{ $bridePhoto }}" alt="Mempelai Wanita {{ $brideName }}" class="w-full h-full object-cover object-top">
-                            @else
-                                <div class="w-full h-full flex items-center justify-center font-bold text-4xl leading-none"
-                                     style="background-color: {{ $theme->accent_color }}; color: #FFFFFF;">
-                                    {{ strtoupper(substr($groomName, 0, 1) . substr($brideName, 0, 1)) }}
-                                </div>
-                            @endif
-                        </div>
-                    <span class="inline-block mt-4 text-[10px] uppercase tracking-[0.2em] font-semibold" style="color: {{ $theme->accent_color }};">Mempelai Wanita</span>
-                    <h3 class="{{ $fontClass }} text-3xl font-semibold mt-1">{{ $brideFullName }}</h3>
-                    <p class="text-xs mt-2 leading-relaxed" style="color: {{ $mutedColor }};">
-                        <strong style="color: {{ $theme->text_color }};">{{ $brideParents }}</strong>
-                    </p>
-                    <span class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border"
-                          style="border-color: {{ $surfaceBorder }}; color: {{ $mutedColor }};">
-                        <span>Instagram</span> • <strong>{{ $brideHandle }}</strong>
-                    </span>
-                </div>
-                @else
-                {{-- Demo Couple Frame: use the template cover once, then show both names below it. --}}
                 <div class="p-5 sm:p-7 rounded-3xl border" style="background-color: {{ $theme->bg_color }}; border-color: {{ $surfaceBorder }};">
                     <div class="relative mx-auto w-full max-w-sm aspect-[3/4] rounded-[28px] overflow-hidden border-2 shadow-xl"
                          style="border-color: {{ $theme->accent_color }};">
@@ -394,7 +331,6 @@
                         </div>
                     </div>
                 </div>
-                @endif
             </div>
         </section>
 

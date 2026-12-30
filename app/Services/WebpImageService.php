@@ -16,7 +16,7 @@ class WebpImageService
     /**
      * Validate, resize (max width 1200px), and save uploaded image as WebP on public disk.
      */
-    public function storeAsWebp(UploadedFile $file, string $directory): string
+    public function storeAsWebp(UploadedFile $file, string $directory, ?int $maxHeight = null): string
     {
         if (! function_exists('imagewebp')) {
             throw new RuntimeException('Ekstensi PHP GD dengan dukungan WebP tidak tersedia.');
@@ -42,9 +42,10 @@ class WebpImageService
         $origWidth = imagesx($image);
         $origHeight = imagesy($image);
 
-        if ($origWidth > self::MAX_WIDTH) {
-            $newWidth = self::MAX_WIDTH;
-            $newHeight = (int) round(($origHeight * $newWidth) / $origWidth);
+        $scale = min(1, self::MAX_WIDTH / $origWidth, ($maxHeight ?? $origHeight) / $origHeight);
+        if ($scale < 1) {
+            $newWidth = max(1, (int) round($origWidth * $scale));
+            $newHeight = max(1, (int) round($origHeight * $scale));
             $resized = imagecreatetruecolor($newWidth, $newHeight);
             imagealphablending($resized, false);
             imagesavealpha($resized, true);
@@ -57,15 +58,16 @@ class WebpImageService
             imagesavealpha($image, true);
         }
 
-        $relativePath = trim($directory, '/') . '/' . Str::uuid()->toString() . '.webp';
+        $relativePath = trim($directory, '/').'/'.Str::uuid()->toString().'.webp';
         $disk = Storage::disk('public');
         $disk->makeDirectory(dirname($relativePath));
         $fullPath = $disk->path($relativePath);
 
-        $saved = imagewebp($image, $fullPath, self::QUALITY);
+        $saved = @imagewebp($image, $fullPath, self::QUALITY);
         imagedestroy($image);
 
-        if (! $saved) {
+        if (! $saved || ! is_file($fullPath) || ! filesize($fullPath)) {
+            $disk->delete($relativePath);
             throw new RuntimeException('Gagal mengonversi gambar ke format WebP.');
         }
 

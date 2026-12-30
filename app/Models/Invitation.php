@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class Invitation extends Model
 {
@@ -13,6 +14,7 @@ class Invitation extends Model
         'order_id',
         'package_id',
         'qris_path',
+        'cover_photo_path',
         'theme_id',
         'slug',
         'groom_name',
@@ -91,6 +93,15 @@ class Invitation extends Model
     public function getRouteKeyName(): string
     {
         return 'slug';
+    }
+
+    public function getCoverPhotoUrlAttribute(): string
+    {
+        if ($this->cover_photo_path) {
+            return Storage::disk('public')->url($this->cover_photo_path);
+        }
+
+        return $this->theme->thumbnail_image ?: '/images/real/couple-bouquet.jpg';
     }
 
     public function getCoupleNamesAttribute(): string

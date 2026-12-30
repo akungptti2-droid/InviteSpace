@@ -108,13 +108,81 @@ class InvitationPackageTest extends TestCase
         }
     }
 
+    public function test_uploaded_cover_is_resized_and_used_only_on_its_own_invitation(): void
+    {
+        $disk = Storage::fake('public');
+        $invitation = $this->publish('basic', [
+            'cover_photo' => UploadedFile::fake()->image('pasangan.jpg', 1600, 2400)->size(5120),
+        ]);
+        $path = $invitation->cover_photo_path;
+        $disk->assertExists($path);
+        $this->assertStringEndsWith('.webp', $path);
+        [$width, $height, $type] = getimagesize($disk->path($path));
+        $this->assertSame([800, 1200, IMAGETYPE_WEBP], [$width, $height, $type]);
+        $this->assertSame(0, $invitation->galleries()->count());
+
+        $url = $disk->url($path);
+        $template = '/images/templates/is-min-01/cover.webp';
+        $this->get('/u/mira-tito')->assertOk()
+            ->assertSee('src="'.$url.'" alt="Tito &amp; Mira"', false)
+            ->assertSee('src="'.$url.'" alt="Foto pasangan Tito &amp; Mira"', false)
+            ->assertDontSee($template);
+        $this->get('/demo/ivory-linen-whisper')->assertOk()->assertSee($template)->assertDontSee($path);
+        $this->get('/u/nadia-rafi')->assertOk()->assertSee($template)->assertDontSee($path);
+        $this->actingAs($this->admin)->get('/dashboard')->assertOk()->assertSee('Foto Mempelai / Cover')
+            ->assertSee('Ganti Foto Mempelai')->assertSee($url)->assertSee('name="cover_photo"', false);
+    }
+
+    public function test_template_cover_is_independent_of_gallery_and_replacement_removes_only_the_previous_upload(): void
+    {
+        $disk = Storage::fake('public');
+        $invitation = $this->publish('basic');
+        $invitation->galleries()->create(['file_path_webp' => 'galleries/momen.webp']);
+        $this->get('/u/mira-tito')->assertOk()
+            ->assertSee('src="/images/templates/is-min-01/cover.webp" alt="Foto pasangan Tito &amp; Mira"', false)
+            ->assertSee('galleries/momen.webp');
+
+        $url = '/dashboard/invitations/mira-tito';
+        $this->patch($url, ['cover_photo' => UploadedFile::fake()->image('lama.png')])->assertSessionHasNoErrors();
+        $oldPath = $invitation->refresh()->cover_photo_path;
+        $disk->assertExists($oldPath);
+        $this->actingAs($this->admin)->patch($url, [
+            'cover_photo' => UploadedFile::fake()->image('baru.webp', 1800, 900),
+        ])->assertSessionHasNoErrors();
+        $newPath = $invitation->refresh()->cover_photo_path;
+        $disk->assertMissing($oldPath);
+        $disk->assertExists($newPath);
+        $this->assertSame([1200, 600], array_slice(getimagesize($disk->path($newPath)), 0, 2));
+        $this->patch($url, ['theme_id' => $invitation->theme_id])->assertSessionHasNoErrors();
+        $this->get('/u/mira-tito')->assertOk()->assertSee($newPath)->assertDontSee($oldPath)->assertSee('galleries/momen.webp');
+        $this->assertSame('/images/templates/is-min-01/cover.webp', $invitation->theme->thumbnail_image);
+    }
+
+    public function test_invalid_and_unauthorized_cover_changes_preserve_the_existing_photo(): void
+    {
+        $disk = Storage::fake('public');
+        $invitation = $this->publish('basic', ['cover_photo' => UploadedFile::fake()->image('asli.jpg')]);
+        $original = $invitation->cover_photo_path;
+        $url = '/dashboard/invitations/mira-tito';
+        $this->patch($url, ['cover_photo' => UploadedFile::fake()->image('besar.png')->size(5121)])
+            ->assertSessionHasErrors(['cover_photo' => 'Ukuran foto mempelai maksimal 5 MB.']);
+        $this->patch($url, ['cover_photo' => UploadedFile::fake()->image('animasi.gif')])
+            ->assertSessionHasErrors(['cover_photo' => 'Gunakan foto mempelai berformat JPG, PNG, atau WebP.']);
+        $this->patch($url, ['cover_photo_path' => 'galleries/momen.webp'])->assertSessionHasErrors('cover_photo_path');
+        $this->actingAs(User::factory()->create())->patch($url, [
+            'cover_photo' => UploadedFile::fake()->image('lain.jpg'),
+        ])->assertForbidden();
+        $this->assertSame($original, $invitation->refresh()->cover_photo_path);
+        $this->assertSame([$original], $disk->allFiles());
+    }
+
     #[TestWith(['basic', 3])]
     #[TestWith(['premium', 10])]
     #[TestWith(['exclusive', 30])]
     public function test_gallery_accepts_last_photo_and_rejects_overflow(string $tier, int $limit): void
     {
         Storage::fake('public');
-        $invitation = $this->publish($tier);
+        $invitation = $this->publish($tier, ['cover_photo' => UploadedFile::fake()->image('pasangan.png')]);
         for ($i = 1; $i < $limit; $i++) {
             $invitation->galleries()->create(['file_path_webp' => "galeri/$i.webp"]);
         }
@@ -123,6 +191,8 @@ class InvitationPackageTest extends TestCase
         $this->post($url, ['photo' => UploadedFile::fake()->image('extra.png')])
             ->assertSessionHasErrors('photo');
         $this->assertStringContainsString("$limit foto", session('errors')->first('photo'));
+        $this->patch('/dashboard/invitations/mira-tito', ['cover_photo' => UploadedFile::fake()->image('baru.jpg')])
+            ->assertSessionHasNoErrors();
         $this->assertSame($limit, $invitation->galleries()->count());
         $invitation->galleries()->create(['file_path_webp' => 'overflow.webp', 'sort_order' => $limit + 1]);
         $this->get('/u/mira-tito')->assertOk()->assertDontSee('overflow.webp');
@@ -169,10 +239,14 @@ class InvitationPackageTest extends TestCase
 
     public function test_old_draft_cannot_publish_locked_data_without_explicit_removal(): void
     {
-        $invitation = $this->publish('basic', ['status' => 'draft']);
+        $disk = Storage::fake('public');
+        $invitation = $this->publish('basic', ['status' => 'draft', 'cover_photo' => UploadedFile::fake()->image('asli.jpg')]);
         $invitation->update(['music_preset' => 'canon-in-d']);
         $url = '/dashboard/invitations/mira-tito';
-        $this->actingAs($this->admin)->patch($url, ['publish' => 1])->assertSessionHasErrors('publish');
+        $this->actingAs($this->admin)->patch($url, [
+            'publish' => 1, 'cover_photo' => UploadedFile::fake()->image('pengganti.png'),
+        ])->assertSessionHasErrors('publish');
+        $this->assertSame([$invitation->cover_photo_path], $disk->allFiles());
         $this->assertSame('draft', $invitation->refresh()->status);
         $this->assertSame('canon-in-d', $invitation->music_preset);
         $this->patch($url, ['publish' => 1, 'remove_locked' => 1])->assertSessionHasNoErrors();

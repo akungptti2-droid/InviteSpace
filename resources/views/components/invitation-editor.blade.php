@@ -59,6 +59,12 @@
         </form>
     </details>
 
+    <form action="{{ route('dashboard.invitations.update', $invitation) }}" method="POST" enctype="multipart/form-data">
+        @csrf
+        @method('PATCH')
+        <x-couple-cover :invitation="$invitation" />
+    </form>
+
     <p>Galeri {{ $count }} / {{ $plan['photos'] }} foto · RSVP {{ $plan['guests'] === null ? 'tanpa batas' : 'hingga '.$plan['guests'].' tamu' }}</p>
     @if ($count >= $plan['photos'])
         <p class="text-amber-800">{{ \App\Models\Package::limitMessage($plan, 'photos') }}</p>

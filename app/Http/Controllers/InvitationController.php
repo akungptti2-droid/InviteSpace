@@ -37,11 +37,11 @@ class InvitationController extends Controller
         }
 
         $theme = clone $invitation->theme;
+        $theme->thumbnail_image = $invitation->cover_photo_url;
         if (! $invitation->legacy_package) {
             $theme->couple_names = $invitation->couple_names;
             $theme->event_date = $invitation->formatted_event_date;
             $theme->event_venue = $invitation->locations_json[0]['venue'] ?? $theme->event_venue;
-            $theme->thumbnail_image = $invitation->galleries->first()?->url ?? $theme->thumbnail_image;
         }
         $package = $invitation->effectivePackage();
 
