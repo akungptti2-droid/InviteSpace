@@ -40,6 +40,9 @@
             <div class="wedding-butterfly absolute left-[10%] top-1/3 flex">
                 <span class="rounded-tr-full rounded-bl-full bg-amber-100"></span><span class="rounded-tl-full rounded-br-full bg-rose-100"></span>
             </div>
+            @if ($theme->category->slug === 'animasi-3d')
+                <svg class="wedding-cloud" viewBox="0 0 140 48" fill="white"><path d="M10 43A12 12 0 0 1 22 20A20 20 0 0 1 59 16A14 14 0 0 1 77 29A8 8 0 0 1 84 43Z"/></svg>
+            @endif
             <svg class="wedding-couple absolute bottom-[43%] right-[3%] w-[28%] max-w-32 drop-shadow-lg" viewBox="0 0 132 108">
                 <defs>
                     <radialGradient id="peach" cx=".4" cy=".35" r=".65">
@@ -58,6 +61,19 @@
                         <path d="M-4 12q4 5 8 0" fill="none" stroke="#914335" stroke-width="2" stroke-linecap="round"/>
                     </g>
                 </defs>
+                @if ($theme->artwork_style === 'game-pixel')
+                    @foreach ([0,1] as $hero)
+                        <g transform="translate({{ 4+64*$hero }} 9)" shape-rendering="crispEdges">
+                            <path fill="{{ $hero ? '#ffeeff' : '#232a64' }}" d="M8 12H50V22H58V58H49V74H58V94H0V74H8V52H0V22H8Z"/>
+                            <path fill="url(#peach)" d="M8 22H49V52H42V60H15V52H8Z"/>
+                            <path fill="{{ $hero ? '#823355' : '#322340' }}" d="M0 12H8V4H50V12H58V36H50V22H34V28H18V34H8V42H0Z"/>
+                            <path fill="#212040" d="M16 36H22V44H16ZM36 36H42V44H36Z"/>
+                            <path fill="#dc4075" d="M24 48H34V52H24Z"/>
+                            <path fill="#ffcd65" d="M10 0L20 8 29 0 38 8 48 0V14H10Z"/>
+                            <path fill="#ff689b" d="M15 69H24V74H34V69H43V82H34V87H24V82H15Z"/>
+                        </g>
+                    @endforeach
+                @else
                 <path d="M63 97Q54 7 96 12Q128 8 130 91Z" fill="#fffaf8" opacity=".86"/>
                 <ellipse cx="95" cy="45" rx="30" ry="34" fill="url(#hair)"/>
                 <path d="M13 94Q17 57 40 57T66 94Q39 105 13 94" fill="#273044"/>
@@ -74,6 +90,7 @@
                     <use href="#wedding-bloom" transform="translate(18 -19) scale(.74)"/>
                 </g>
                 <path d="M69 94L54 80C45 68 60 61 69 73C78 61 93 68 84 80Z" fill="#e5637c" stroke="#ffbdb9" stroke-width="2"/>
+                @endif
             </svg>
         </div>
         <style>
@@ -84,7 +101,7 @@
             .wedding-butterfly span { width: 14px; height: 20px; transform-origin: right; animation: wedding-wings .32s ease-in-out infinite alternate; }
             .wedding-butterfly span + span { transform-origin: left; }
             @keyframes wedding-float { from { transform: perspective(300px) translateY(6px) rotateY(-14deg) } to { transform: perspective(300px) translate3d(-5px,-9px,22px) rotateY(18deg) } }
-            @keyframes wedding-sparkle { 50% { filter: drop-shadow(0 0 5px white) brightness(1.6) } to { transform: perspective(120px) rotateY(360deg) } }
+            @keyframes wedding-sparkle { 50% { opacity: .48 } to { transform: perspective(120px) rotateY(360deg) } }
             @keyframes wedding-fall { from { transform: translateY(-30px) } to { transform: translate3d(30px,105vh,10px) rotate(400deg) rotateX(280deg) } }
             @keyframes wedding-flight { 50% { transform: translate(38px,35px) rotate(22deg) } to { transform: translate(-12px,108px) rotate(-24deg) } }
             @keyframes wedding-wings { to { transform: perspective(60px) rotateY(76deg) } }

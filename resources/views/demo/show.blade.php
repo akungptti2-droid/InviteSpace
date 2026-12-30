@@ -1,5 +1,13 @@
 @php
     $isClient = ($mode ?? 'demo') === 'client' && isset($invitation);
+    $theme = clone $theme;
+    $style = $theme->identity();
+    $labels = $style['labels'];
+    $theme->bg_color = '#'.$style['bg'];
+    $theme->surface_color = '#'.$style['surface'];
+    $theme->text_color = '#'.$style['ink'];
+    $theme->accent_color = '#'.$style['accent'];
+    $theme->is_dark = $style['dark'];
     $fontClass = match ($theme->font_display) {
         'Playfair Display' => 'font-playfair',
         'Cinzel' => 'font-cinzel',
@@ -21,6 +29,7 @@
     $photoLimit = $plan['photos'];
 
     $displayCouple = $isClient ? $invitation->couple_names : $theme->couple_names;
+    $theme->couple_names = $displayCouple;
     $displayDate = $isClient ? $invitation->formatted_event_date : $theme->event_date;
     $tzLabel = $isClient ? $invitation->timezone_label : 'WIB';
     $countdownIso = $isClient ? $invitation->event_iso_for_countdown : null;
@@ -126,9 +135,17 @@
             transform: translateY(0);
         }
     </style>
+    <script>
+        @if ($style['pattern'] === 'kawung')
+        document.fonts.load('24px "Noto Sans Javanese"', 'ꦱ').then(faces => {
+            if (faces.length) document.documentElement.classList.add('has-javanese');
+        }).catch(() => {});
+        @endif
+    </script>
 </head>
-<body class="min-h-screen antialiased" style="background-color: {{ $theme->bg_color }}; color: {{ $theme->text_color }};">
-
+<body class="stationery min-h-screen antialiased" style="{{ $style['css'] }}"
+      data-theme="{{ $style['key'] }}" data-pattern="{{ $style['pattern'] }}" data-frame="{{ $style['frame'] }}"
+      data-opening="{{ $style['opening'] }}" data-scroll="{{ $style['scroll'] }}">
     {{-- Top Floating InviteSpace Demo Bar (Only shown in demo mode) --}}
     @if (!$isClient)
     <div class="fixed top-0 inset-x-0 z-50 bg-ink/92 backdrop-blur-md text-ivory border-b border-white/10 px-4 py-2.5">
@@ -182,30 +199,60 @@
          style="background-color: {{ $theme->bg_color }};">
         <div class="relative w-full max-w-md h-[86vh] max-h-[740px] rounded-[36px] overflow-hidden shadow-2xl border"
              style="border-color: {{ $surfaceBorder }};">
-            {{-- Full-bleed background photograph with gentle Ken Burns zoom --}}
-            <img src="{{ $coverPhoto }}" alt="{{ $displayCouple }}"
-                 class="absolute inset-0 w-full h-full object-cover object-top {{ $legacy || $plan['decorations'] ? 'ken-burns' : '' }}">
-            <div class="absolute inset-0 bg-linear-to-b from-black/45 via-black/15 to-black/85"></div>
-            <div class="absolute inset-3.5 rounded-[28px] border border-white/30 pointer-events-none"></div>
-
-            @if ($plan['decorations'])
-                <x-wedding-ornaments :theme="$theme" :plan="$plan" />
+            @if (in_array($style['opening'], ['curtain', 'night', 'split', 'light']))
+                <div class="gates" aria-hidden="true">
+                    @foreach (['left', 'right'] as $wing)
+                        <div class="{{ $wing }}">
+                            <x-theme-emblem :symbol="$style['emblem']" :names="$displayCouple" />
+                        </div>
+                    @endforeach
+                </div>
             @endif
-
-            {{-- Top Wedding Header --}}
-            <div class="relative z-20 pt-9 px-6 text-center text-white">
-                <p class="text-[10px] uppercase tracking-[0.32em] text-white/85 font-medium">
-                    {{ $isIslamic ? 'Walimatul Ursy' : ($isAdat ? 'Pawiwahan & Resepsi' : 'Pernikahan') }}
-                </p>
-                <h1 class="{{ $fontClass }} text-4xl sm:text-5xl font-semibold mt-2 drop-shadow-md leading-tight">
-                    {{ $groomName }} <span class="italic font-normal" style="color: {{ $theme->accent_color }};">&amp;</span> {{ $brideName }}
-                </h1>
-                <p class="text-[11px] tracking-[0.2em] uppercase text-white/85 mt-2">{{ $displayDate }}</p>
+            <div class="cover-heading">
+                @if ($style['pattern'] === 'kawung')
+                    <b lang="jv-Java">{{ $labels['welcome_script'] }}</b>
+                @elseif ($isIslamic)
+                    <b dir="rtl" lang="ar">{{ $labels['bismillah'] }}</b>
+                    <small>{{ $labels['bismillah_latin'] }}</small>
+                @endif
+                <span>{{ $labels['welcome'] }}</span>
+                @isset ($labels['gloss'])
+                    <small>{{ $labels['gloss'] }}</small>
+                @endisset
+                <h1>{{ $displayCouple }}</h1>
+                @isset ($style['script_names'][$displayCouple])
+                    <b class="script-names" lang="jv-Java">{{ $style['script_names'][$displayCouple] }}</b>
+                @endisset
+                <small>{{ $displayDate }}</small>
             </div>
-
-            {{-- Bottom Personal Guest Greeting & Open CTA --}}
-            <div class="absolute inset-x-0 bottom-0 z-20 p-6 sm:p-8 text-center text-white">
-                <div class="bg-black/35 backdrop-blur-md border border-white/20 rounded-3xl p-5">
+            <div class="cover-stage">
+                <div class="portrait">
+                    <img src="{{ $coverPhoto }}" alt="{{ $displayCouple }}" class="object-cover object-top">
+                </div>
+                @if ($plan['decorations'])
+                    <x-wedding-ornaments :theme="$theme" :plan="$plan" />
+                @endif
+                @if ($style['pattern'] !== 'line')
+                    @foreach (['start', 'end'] as $edge)
+                        <div class="border-spray {{ $edge }}" aria-hidden="true">
+                            <x-theme-emblem :symbol="$style['divider']" :names="$displayCouple" />
+                        </div>
+                    @endforeach
+                @endif
+                <div class="crest">
+                    @foreach (['left','right'] as $wing)
+                        <x-theme-emblem :symbol="$style['emblem']" :names="$displayCouple" :class="$wing" />
+                    @endforeach
+                </div>
+            </div>
+            @if ($isIslamic)
+                <div class="salutation">
+                    <b dir="rtl" lang="ar">{{ $labels['salam'] }}</b>
+                    <small>{{ $labels['salam_latin'] }}</small>
+                </div>
+            @endif
+            <div class="guest-panel text-center">
+                <div class="guest-copy">
                     <p class="text-[10px] uppercase tracking-[0.24em] text-white/75">Kepada Yth. Bapak/Ibu/Saudara/i</p>
                     <p class="font-editorial text-2xl sm:text-[26px] font-bold text-white mt-1">{{ $guestName }}</p>
                     <p class="text-[11px] text-white/80 mt-1 leading-relaxed">
@@ -235,7 +282,7 @@
     </div>
 
     {{-- 2. MAIN REALISTIC DIGITAL INVITATION BODY --}}
-    <main id="invitationContent" class="max-w-xl mx-auto px-4 pt-20 pb-36 space-y-8 opacity-0 transition-opacity duration-700">
+    <main inert data-demo="{{ (int) !$isClient }}" data-audio="{{ (int) $allowMusic }}" id="invitationContent" class="max-w-xl mx-auto px-4 pt-20 pb-36 space-y-8 opacity-0 transition-opacity duration-700">
 
         @if ($preview)
             <x-package-locks :plan="$plan" :editor="$isClient" />
@@ -245,10 +292,11 @@
         <section id="sec-home" class="rounded-[34px] overflow-hidden border shadow-xl relative"
                  style="background-color: {{ $theme->surface_color }}; border-color: {{ $surfaceBorder }};">
             <div class="h-[480px] relative overflow-hidden">
-                <x-theme-artwork :theme="$theme" :hideButton="true" />
+                <x-theme-artwork :theme="$theme" />
             </div>
 
             <div class="p-6 sm:p-8 text-center">
+                <x-theme-divider :style="$style" :names="$displayCouple" />
                 <p class="text-[11px] uppercase tracking-[0.26em] font-semibold" style="color: {{ $theme->accent_color }};">
                     Menuju Hari Bahagia
                 </p>
@@ -265,7 +313,9 @@
                     <span class="text-xl" style="color: {{ $theme->accent_color }};">“</span>
                     <p class="text-xs sm:text-sm leading-relaxed italic px-2 -mt-2" style="color: {{ $mutedColor }};">
                         @if ($isIslamic)
-                            Dan di antara tanda-tanda (kebesaran)-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu cenderung dan merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang.
+                            <b dir="rtl" lang="ar">وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُمْ مِنْ أَنْفُسِكُمْ أَزْوَاجًا لِتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُمْ مَوَدَّةً وَرَحْمَةً إِنَّ فِي ذَٰلِكَ لَآيَاتٍ لِقَوْمٍ يَتَفَكَّرُونَ</b>
+                            <span class="block my-4">Wa min āyātihī an khalaqa lakum min anfusikum azwājan litaskunū ilaihā wa ja‘ala bainakum mawaddatan wa raḥmah. Inna fī żālika la’āyātin liqaumin yatafakkarūn.</span>
+                            Salah satu tanda kebesaran-Nya adalah Dia menciptakan bagi kalian pasangan dari jenis kalian sendiri agar kalian menemukan ketenteraman bersamanya. Dia menumbuhkan cinta dan kasih sayang di antara kalian. Sungguh, di dalamnya terdapat tanda-tanda bagi orang-orang yang berpikir.
                         @else
                             Dua jiwa yang dipertemukan oleh takdir, bersatu dalam janji suci untuk saling menjaga, mengasihi, dan bertumbuh bersama hingga akhir hayat.
                         @endif
@@ -280,17 +330,18 @@
         {{-- Section B: Real Portrait Bride & Groom Profiles --}}
         <section id="sec-couple" class="reveal-block rounded-[34px] p-7 sm:p-9 border text-center"
                  style="background-color: {{ $theme->surface_color }}; border-color: {{ $surfaceBorder }};">
+            <x-theme-divider :style="$style" :names="$displayCouple" />
             <p class="text-[11px] uppercase tracking-[0.26em] font-semibold" style="color: {{ $theme->accent_color }};">
-                {{ $isIslamic ? 'Assalamu\'alaikum Wr. Wb.' : 'Mempelai Berbahagia' }}
+                Undangan Pernikahan
             </p>
-            <h2 class="{{ $fontClass }} text-3xl sm:text-4xl font-semibold mt-2">Putra &amp; Putri Terbaik</h2>
+            <h2 class="{{ $fontClass }} text-3xl sm:text-4xl font-semibold mt-2">{{ $labels['couple'] }}</h2>
             <p class="text-xs sm:text-sm mt-2 leading-relaxed max-w-md mx-auto" style="color: {{ $mutedColor }};">
                 Dengan memohon rahmat dan ridho Tuhan Yang Maha Esa, kami bermaksud menyelenggarakan resepsi pernikahan putra-putri kami:
             </p>
 
             <div class="mt-8 space-y-6">
                 <div class="p-5 sm:p-7 rounded-3xl border" style="background-color: {{ $theme->bg_color }}; border-color: {{ $surfaceBorder }};">
-                    <div class="relative mx-auto w-full max-w-sm aspect-[3/4] rounded-[28px] overflow-hidden border-2 shadow-xl"
+                    <div class="portrait relative mx-auto w-full max-w-sm aspect-[3/4] rounded-[28px] overflow-hidden border-2 shadow-xl"
                          style="border-color: {{ $theme->accent_color }};">
                         <img src="{{ $coverPhoto }}" alt="Foto pasangan {{ $displayCouple }}"
                              class="w-full h-full object-cover object-top">
@@ -306,6 +357,8 @@
                     <div class="mt-6 grid grid-cols-[1fr_auto_1fr] items-start gap-3 text-center">
                         <div class="min-w-0">
                             <span class="inline-block text-[10px] uppercase tracking-[0.2em] font-semibold" style="color: {{ $theme->accent_color }};">Mempelai Pria</span>
+                            @if ($isIslamic)<b lang="ar" dir="rtl">{{ $labels['groom_ar'] }}</b>@endif
+                            <small class="block">{{ $labels['groom'] }}</small>
                             <h3 class="{{ $fontClass }} text-2xl sm:text-3xl font-semibold mt-1 break-words">{{ $groomFullName }}</h3>
                             <p class="text-xs mt-2 leading-relaxed" style="color: {{ $mutedColor }};">
                                 <strong style="color: {{ $theme->text_color }};">{{ $groomParents }}</strong>
@@ -320,6 +373,8 @@
 
                         <div class="min-w-0">
                             <span class="inline-block text-[10px] uppercase tracking-[0.2em] font-semibold" style="color: {{ $theme->accent_color }};">Mempelai Wanita</span>
+                            @if ($isIslamic)<b lang="ar" dir="rtl">{{ $labels['bride_ar'] }}</b>@endif
+                            <small class="block">{{ $labels['bride'] }}</small>
                             <h3 class="{{ $fontClass }} text-2xl sm:text-3xl font-semibold mt-1 break-words">{{ $brideFullName }}</h3>
                             <p class="text-xs mt-2 leading-relaxed" style="color: {{ $mutedColor }};">
                                 <strong style="color: {{ $theme->text_color }};">{{ $brideParents }}</strong>
@@ -337,6 +392,7 @@
         {{-- Section C: Event Schedule with Real Venue Banner & Dresscode --}}
         <section id="sec-event" class="reveal-block rounded-[34px] overflow-hidden border text-center"
                  style="background-color: {{ $theme->surface_color }}; border-color: {{ $surfaceBorder }};">
+            <x-theme-divider :style="$style" :names="$displayCouple" />
             {{-- Real Venue Photo Header --}}
             <div class="h-44 relative overflow-hidden"
                  style="background-color: {{ $theme->bg_color }};">
@@ -344,15 +400,12 @@
                     <img src="{{ $venuePhoto }}" alt="{{ $theme->event_venue }}" class="w-full h-full object-cover">
                 @else
                     <div class="w-full h-full flex items-center justify-center">
-                        <span class="text-xs uppercase tracking-widest font-bold"
-                              style="color: {{ $theme->accent_color }};">
-                            {{ strtoupper(substr($theme->event_venue, 0, 1) . substr($theme->event_venue, -1)) }}
-                        </span>
+                        <x-theme-emblem class="venue-mark" :symbol="$style['emblem']" :names="$displayCouple" />
                     </div>
                 @endif
                 <div class="absolute inset-0 bg-linear-to-t from-black/85 via-black/45 to-black/15 flex flex-col justify-end p-6 text-white text-left">
                     <p class="text-[10px] uppercase tracking-[0.25em] text-gold font-semibold drop-shadow-xs">Catat Tanggalnya</p>
-                    <h2 class="{{ $fontClass }} text-3xl font-semibold drop-shadow-md">Rangkaian Acara &amp; Lokasi</h2>
+                    <h2 class="{{ $fontClass }} text-3xl font-semibold drop-shadow-md">{{ $labels['event'] }}<small class="block text-sm">Acara &amp; Lokasi</small></h2>
                 </div>
             </div>
 
@@ -362,6 +415,7 @@
                         <div class="p-5 rounded-2xl border" style="background-color: {{ $theme->bg_color }}; border-color: {{ $surfaceBorder }};">
                             <span class="text-[10px] uppercase tracking-widest font-bold px-2.5 py-1 rounded-full"
                                   style="background-color: {{ $theme->accent_color }}22; color: {{ $theme->accent_color }};">
+                                <x-theme-emblem class="event-icon" :symbol="$style[$loop->first ? 'akad' : 'reception']" :names="$displayCouple" />
                                 {{ $loc['label'] ?? 'Acara Pernikahan' }}
                             </span>
                             @php
@@ -430,6 +484,7 @@
         @if (count($galleryPhotos) > 0)
         <section id="sec-gallery" class="reveal-block rounded-[34px] p-6 sm:p-8 border"
                  style="background-color: {{ $theme->surface_color }}; border-color: {{ $surfaceBorder }};">
+            <x-theme-divider :style="$style" :names="$displayCouple" />
             <div class="text-center mb-6">
                 <p class="text-[11px] uppercase tracking-[0.26em] font-semibold" style="color: {{ $theme->accent_color }};">Our Moments</p>
                 <h2 class="{{ $fontClass }} text-3xl sm:text-4xl font-semibold mt-1">Galeri Prewedding</h2>
@@ -458,6 +513,7 @@
         @if ($allowLoveStory)
         <section class="reveal-block rounded-[34px] p-7 sm:p-9 border"
                  style="background-color: {{ $theme->surface_color }}; border-color: {{ $surfaceBorder }};">
+            <x-theme-divider :style="$style" :names="$displayCouple" />
             <div class="text-center mb-7">
                 <p class="text-[11px] uppercase tracking-[0.26em] font-semibold" style="color: {{ $theme->accent_color }};">Our Journey</p>
                 <h2 class="{{ $fontClass }} text-3xl font-semibold mt-1">Kisah Cinta Kami</h2>
@@ -483,6 +539,7 @@
         @if ($allowGift)
         <section id="sec-gift" class="reveal-block rounded-[34px] p-7 sm:p-9 border text-center"
                  style="background-color: {{ $theme->surface_color }}; border-color: {{ $surfaceBorder }};">
+            <x-theme-divider :style="$style" :names="$displayCouple" />
             <p class="text-[11px] uppercase tracking-[0.26em] font-semibold" style="color: {{ $theme->accent_color }};">Hadiah Pernikahan</p>
             <h2 class="{{ $fontClass }} text-3xl font-semibold mt-1">Amplop Digital</h2>
             <p class="text-xs sm:text-sm mt-2 max-w-md mx-auto leading-relaxed" style="color: {{ $mutedColor }};">
@@ -522,8 +579,9 @@
         @if ($allowRsvp)
         <section id="sec-rsvp" class="reveal-block rounded-[34px] p-7 sm:p-9 border"
                  style="background-color: {{ $theme->surface_color }}; border-color: {{ $surfaceBorder }};">
+            <x-theme-divider :style="$style" :names="$displayCouple" />
             <div class="text-center">
-                <p class="text-[11px] uppercase tracking-[0.26em] font-semibold" style="color: {{ $theme->accent_color }};">Buku Tamu &amp; RSVP</p>
+                <p class="text-[11px] uppercase tracking-[0.26em] font-semibold" style="color: {{ $theme->accent_color }};">{{ $labels['rsvp'] }} · RSVP</p>
                 <h2 class="{{ $fontClass }} text-3xl sm:text-4xl font-semibold mt-1">Ucapan &amp; Konfirmasi Kehadiran</h2>
             </div>
 
@@ -557,7 +615,7 @@
                            style="background-color: {{ $theme->bg_color }}; border-color: {{ $surfaceBorder }}; color: {{ $theme->text_color }};">
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold mb-1">Konfirmasi Kehadiran</label>
                         <select name="attendance" class="w-full px-3 py-2.5 rounded-xl border text-sm focus:outline-none"
@@ -614,6 +672,12 @@
 
         {{-- Footer Credit --}}
         <footer class="text-center pt-4 pb-8">
+            <x-theme-divider :style="$style" :names="$displayCouple" />
+            @if ($isIslamic)
+                <b dir="rtl" lang="ar">{{ $labels['farewell'] }}</b>
+                <small>{{ $labels['farewell_latin'] }}</small>
+            @endif
+            <p class="my-3">{{ $labels['closing'] }}</p>
             <p class="{{ $fontClass }} text-3xl font-semibold">{{ $displayCouple }}</p>
             <p class="text-xs mt-1.5" style="color: {{ $mutedColor }};">Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.</p>
             @if ($legacy)
@@ -821,8 +885,13 @@
             const dock = document.getElementById('bottomDock');
 
 
-            cover.classList.add('opacity-0', '-translate-y-8', 'pointer-events-none');
-            setTimeout(() => cover.classList.add('hidden'), 650);
+            cover.classList.add('opening', 'pointer-events-none');
+            cover.inert = true;
+            document.body.classList.add('invitation-open');
+            setTimeout(() => cover.hidden = true, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 950);
+            content.inert = false;
+            content.tabIndex = -1;
+            content.focus({preventScroll: true});
             content.classList.remove('opacity-0');
             dock.classList.remove('hidden');
             dock.classList.add('flex');

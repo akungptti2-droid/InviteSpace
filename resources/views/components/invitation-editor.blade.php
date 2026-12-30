@@ -8,6 +8,14 @@
 @endphp
 
 <div class="space-y-3 text-xs text-ink" id="editor-{{ $invitation->id }}">
+    @php
+        $previewTheme = clone $invitation->theme;
+        $previewTheme->thumbnail_image = $invitation->cover_photo_url;
+        $previewTheme->couple_names = $invitation->couple_names;
+    @endphp
+    <a href="{{ $link }}?preview=1" target="_blank" class="block aspect-[3/4] w-40 overflow-hidden rounded-xl">
+        <x-theme-artwork :theme="$previewTheme" compact />
+    </a>
     <div class="flex flex-wrap gap-3 items-center">
         <a class="font-semibold underline text-forest" href="{{ $link }}?preview=1" target="_blank" rel="noopener">Pratinjau editor</a>
         @if ($invitation->legacy_package)

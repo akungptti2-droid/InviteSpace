@@ -109,6 +109,34 @@ class InvitationPackageTest extends TestCase
         }
     }
 
+    #[TestWith(['joglo-kencana-jawa', 'gunungan', 'joglo', 'Sugeng Rawuh'])]
+    #[TestWith(['songket-mahligai-nusantara', 'gadang', 'gonjong', 'Salamaik Datang'])]
+    #[TestWith(['al-qamar-arch-gold', 'mosque', 'mihrab', 'Walimatul Ursy'])]
+    #[TestWith(['ivory-linen-whisper', 'line', 'square', 'Undangan Pernikahan'])]
+    #[TestWith(['peony-watercolor-blush', 'bouquet', 'oval', 'Cinta Bersemi'])]
+    #[TestWith(['emerald-royal-crest', 'seal', 'double', 'Undangan Kehormatan'])]
+    #[TestWith(['heirloom-wax-seal', 'stamp', 'film', 'Sepucuk Undangan'])]
+    #[TestWith(['glasshouse-botanical-3d', 'heart', 'bubble', 'Petualangan Berdua'])]
+    #[TestWith(['pixel-love-adventure', 'pixel', 'bubble', 'Petualangan Berdua'])]
+    #[TestWith(['midnight-velvet-orchid', 'candle', 'gothic', 'Dalam Temaram'])]
+    public function test_theme_survives_a_custom_cover_in_the_catalog_editor_and_invitation(string $slug, string $emblem, string $frame, string $greeting): void
+    {
+        $disk = Storage::fake('public');
+        $invitation = $this->publish('exclusive', ['cover_photo' => UploadedFile::fake()->image('pasangan.jpg')], $slug);
+        $photo = $disk->url($invitation->cover_photo_path);
+        $invitation->galleries()->create(['file_path_webp' => 'galleries/momen.webp']);
+
+        $catalog = $this->get('/design/'.$slug);
+        $dashboard = $this->get('/dashboard')->assertSee($photo);
+        $preview = $this->get('/u/mira-tito?preview=1')->assertSee($photo)->assertSee('Tito & Mira');
+        foreach ([$catalog, $dashboard, $preview] as $page) {
+            $page->assertOk()->assertSee('data-emblem="'.$emblem.'"', false)
+                ->assertSee('data-frame="'.$frame.'"', false)->assertSee($greeting);
+        }
+
+        $preview->assertSeeInOrder(['id="sec-couple"', 'theme-rule', 'id="sec-event"', 'event-icon', 'id="sec-gallery"', 'theme-rule', 'galleries/momen.webp', 'id="sec-rsvp"', 'theme-rule', '<footer', 'theme-rule'], false);
+    }
+
     public function test_uploaded_cover_is_resized_and_used_only_on_its_own_invitation(): void
     {
         $disk = Storage::fake('public');
