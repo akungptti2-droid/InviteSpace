@@ -117,7 +117,13 @@ class InvitationPackageTest extends TestCase
     #[TestWith(['emerald-royal-crest', 'seal', 'double', 'Undangan Kehormatan'])]
     #[TestWith(['heirloom-wax-seal', 'stamp', 'film', 'Sepucuk Undangan'])]
     #[TestWith(['glasshouse-botanical-3d', 'heart', 'bubble', 'Petualangan Berdua'])]
-    #[TestWith(['pixel-love-adventure', 'pixel', 'bubble', 'Petualangan Berdua'])]
+    #[TestWith(['pixel-love-adventure', 'pixel', 'pixel', 'Petualangan Berdua'])]
+    #[TestWith(['champagne-pearl-gala', 'pearls', 'arch', 'Undangan Kehormatan'])]
+    #[TestWith(['sakinah-olive-serenity', 'octagram', 'window', 'Walimatul Ursy'])]
+    #[TestWith(['monochrome-editorial', 'bars', 'asymmetric', 'Undangan Pernikahan'])]
+    #[TestWith(['french-toile-porcelain', 'sprig', 'scallop', 'Cinta Bersemi'])]
+    #[TestWith(['terracotta-solace', 'key', 'negative', 'Sepucuk Undangan'])]
+    #[TestWith(['noir-rose-botanical', 'rose', 'faceted', 'Dalam Temaram'])]
     #[TestWith(['midnight-velvet-orchid', 'candle', 'gothic', 'Dalam Temaram'])]
     public function test_theme_survives_a_custom_cover_in_the_catalog_editor_and_invitation(string $slug, string $emblem, string $frame, string $greeting): void
     {
@@ -135,6 +141,16 @@ class InvitationPackageTest extends TestCase
         }
 
         $preview->assertSeeInOrder(['id="sec-couple"', 'theme-rule', 'id="sec-event"', 'event-icon', 'id="sec-gallery"', 'theme-rule', 'galleries/momen.webp', 'id="sec-rsvp"', 'theme-rule', '<footer', 'theme-rule'], false);
+    }
+
+    public function test_wayang_illustration_is_used_in_the_catalog_and_split_cover(): void
+    {
+        $this->assertFileExists(public_path('images/themes/jawa-wayang.png'));
+        $this->get('/design?category=adat-tradisional')->assertOk()
+            ->assertSee('images/themes/jawa-wayang.png')->assertSee('alt="Wayang Jawa"', false);
+        $this->get('/demo/joglo-kencana-jawa')->assertOk()
+            ->assertSeeInOrder(['class="gates"', 'images/themes/jawa-wayang.png', 'images/themes/jawa-wayang.png', 'class="crest"', 'images/themes/jawa-wayang.png'], false)
+            ->assertDontSee('data-puppet')->assertDontSee('class="mountain"', false);
     }
 
     public function test_uploaded_cover_is_resized_and_used_only_on_its_own_invitation(): void

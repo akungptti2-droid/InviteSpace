@@ -1,30 +1,45 @@
 @props(['symbol', 'names' => ''])
+@if (in_array($symbol, ['wayang', 'gunungan'], true))
+    <img src="{{ asset('images/themes/jawa-wayang.png') }}" alt="Wayang Jawa"
+         data-emblem="{{ $symbol }}" {{ $attributes->class('wayang-art object-contain') }}>
+@else
 <svg {{ $attributes }} data-emblem="{{ $symbol }}" aria-hidden="true" viewBox="0 0 120 80" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
 @switch($symbol)
-    @case('gunungan')
-    @case('wayang')
-        <path class="mountain" d="M60 2Q52 21 32 41L27 57 43 74H77L93 57 88 41Q68 21 60 2Z" fill="var(--paper)"/>
-        <path d="M60 11Q55 26 36 44L32 56 45 70H75L88 56 84 44Q65 26 60 11ZM60 19V78M42 62L60 49 78 62M47 60V70M73 60V70"/>
+    @case('pearls')
+        <path d="M2 46Q31 52 60 18Q89 52 118 46M7 54Q29 62 60 31Q91 62 113 54"/>
         @foreach ([0,1] as $side)
-        <g transform="{{ $side ? 'translate(120) scale(-1 1)' : '' }}">
-            <path d="M60 49Q35 43 48 36Q53 34 51 40M60 39Q46 32 56 28M45 51Q31 47 39 55M53 54L43 50"/>
-            <g data-puppet="{{ $side ? 'srikandi' : 'arjuna' }}" fill="currentColor" stroke-width=".7">
-                <path d="M7 33Q-1 21 7 13Q22 2 23 18L33 26 23 24 21 29 15 26 16 34 22 48 14 52Q3 44 11 31Z"/>
-                <path d="M12 45Q5 51 2 69L23 65 17 54 24 58 30 72 34 71 29 53 20 46Z"/>
-                <path d="M9 33L1 46 12 59 4 46 14 36M15 33L29 45 36 32 39 31 29 49 13 37"/>
-                @if ($side)
-                    <path d="M7 21L3 4 12 10 17 1 21 13M3 16Q-2 42 8 39Z"/>
-                @else
-                    <path d="M8 21C-8 1 19 -3 17 10Q6 5 8 21"/>
-                @endif
+            <g transform="{{ $side ? 'translate(120) scale(-1 1)' : '' }}">
+                @foreach ([[10,46,2],[22,44,3],[34,39,4],[46,31,5]] as [$x,$y,$r])
+                    <circle cx="{{ $x }}" cy="{{ $y }}" r="{{ $r }}" fill="#fff7ea"/>
+                @endforeach
             </g>
-            <path stroke="var(--paper)" d="M14 17L21 19 16 20M8 44L18 40M7 58L16 54M6 63L17 59M5 25Q8 10 15 14"/>
-            <path d="M10 65L14 76H22M11 59V79M35 39V76" stroke-width=".8"/>
-            @foreach ([0,1,2,3] as $i)
-                <circle cx="{{ 37+$i*4 }}" cy="{{ 14-$i*3 }}" r="1.3" fill="#fff8dc"/>
-            @endforeach
-        </g>
         @endforeach
+        <path d="M60 10L69 22 60 34 51 22Z" fill="currentColor"/>
+        <path d="M60 36V43M60 44Q46 62 60 65Q74 62 60 44" fill="#fff7ea"/>
+        @break
+    @case('octagram')
+        <g transform="translate(60 40)">
+            <rect x="-25" y="-25" width="50" height="50"/>
+            <rect x="-25" y="-25" width="50" height="50" transform="rotate(45)"/>
+            @for ($i = 0; $i < 8; $i++)
+                <path transform="rotate({{ 45*$i }})" d="M0 -4Q-10 -13 0 -24Q10 -13 0 -4Z"/>
+            @endfor
+            <circle r="4" fill="currentColor"/>
+        </g>
+        <path d="M5 40H20M100 40H115"/>
+        @break
+    @case('bars')
+        <path d="M4 26H116M4 40H74M4 54H92" stroke-width="4"/>
+        @break
+    @case('sprig')
+        @foreach ([0,1] as $side)
+            <g transform="{{ $side ? 'translate(120) scale(-1 1)' : '' }}">
+                <path d="M66 72Q19 63 12 11M37 58Q1 59 4 30Q23 37 37 58M23 40Q16 19 35 13Q42 29 23 40M47 63Q28 45 41 35Q51 45 47 63"/>
+                <path d="M11 12Q2 4 5 2Q19 1 11 12M24 53L12 41M24 35L32 21" fill="currentColor"/>
+            </g>
+        @endforeach
+        <path d="M60 52Q32 29 50 24Q45 3 60 17Q75 3 70 24Q88 29 60 52Z"/>
+        <path d="M60 66V31M60 47L49 30M60 47L71 30"/>
         @break
     @case('gadang')
         <path fill="currentColor" d="M3 4Q29 42 37 11Q60 46 83 11Q91 42 117 4L103 39H17Z"/>
@@ -107,3 +122,4 @@
         <path d="M4 40H48M72 40H116M60 30L66 40 60 50 54 40Z" stroke-width="1"/>
 @endswitch
 </svg>
+@endif

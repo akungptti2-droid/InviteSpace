@@ -12,8 +12,11 @@
     $style = $theme->identity();
 @endphp
 <div class="theme-print stationery" data-theme="{{ $style['key'] }}" data-pattern="{{ $style['pattern'] }}"
-     data-frame="{{ $style['frame'] }}" style="{{ $style['css'] }}">
-    <x-theme-emblem :symbol="$style['emblem']" :names="$theme->couple_names" />
+     data-layout="{{ $style['layout'] }}" data-frame="{{ $style['frame'] }}" style="{{ $style['css'] }}">
+    @if ($style['frame'] === 'mihrab')
+        <x-theme-emblem class="moon" symbol="crescent" />
+    @endif
+    <x-theme-emblem class="print-emblem" :symbol="$style['emblem']" :names="$theme->couple_names" />
     <span>{{ $style['labels']['welcome'] }}</span>
     <div class="portrait"><img src="{{ $photo }}" loading="lazy" alt="{{ $theme->name }}"></div>
     <strong>{{ $theme->couple_names }}</strong>

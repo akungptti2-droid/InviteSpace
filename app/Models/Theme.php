@@ -57,6 +57,7 @@ class Theme extends Model
         $key = $variant['identity'] ?? $this->category->slug;
         $style = array_replace($registry['styles'][$key] ?? $registry['styles']['minimalis'], $variant);
         $style['key'] = $key;
+        $style['layout'] ??= $registry['layout'];
         $style['css'] = sprintf(
             '--paper:#%s;--panel:#%s;--foil:#%s;--ink-color:#%s;--title:%s,serif;--body:%s,sans-serif;--curve:%s',
             $style['bg'], $style['surface'], $style['accent'], $style['ink'], $style['heading'], $style['body'], $style['radius']

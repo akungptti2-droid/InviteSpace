@@ -2,15 +2,45 @@
 
 return [
     'variants' => [
-        'adat-songket' => ['identity' => 'minang'],
-        'french-toile' => ['bg' => 'e4eff1', 'accent' => '325975', 'ink' => '1e3647'],
-        'islamic-madinah' => ['bg' => '101f38', 'surface' => '182f50'],
-        'luxury-champagne' => ['bg' => '372825', 'surface' => '49352d'],
-        'game-pixel' => ['emblem' => 'pixel', 'divider' => 'pixel', 'bg' => '112c45', 'surface' => '163950'],
-        'minimalist-mono' => ['accent' => '292929', 'bg' => 'ededed'],
-        'floral-sakura' => ['bg' => '210f14', 'surface' => '331720'],
-        'photo-terracotta' => ['bg' => 'efc9ac', 'surface' => 'fff0df'],
+        'adat-songket' => ['identity' => 'minang', 'layout' => 'signature'],
+        'luxury-champagne' => [
+            'bg' => '3c2928', 'surface' => '513935', 'accent' => 'ffe5bc',
+            'frame' => 'arch', 'pattern' => 'pearls', 'layout' => 'signature',
+            'emblem' => 'pearls', 'divider' => 'pearls',
+        ],
+        'islamic-madinah' => [
+            'bg' => '273826', 'surface' => '384a34', 'accent' => 'fce9b5',
+            'frame' => 'window', 'pattern' => 'lattice', 'layout' => 'pendant',
+            'emblem' => 'octagram', 'divider' => 'octagram',
+        ],
+        'game-pixel' => [
+            'bg' => '11213e', 'surface' => '183050', 'accent' => '89f9fb',
+            'frame' => 'pixel', 'pattern' => 'grid', 'layout' => 'arcade',
+            'emblem' => 'pixel', 'divider' => 'pixel', 'radius' => '0px',
+            'heading' => 'Courier New',
+        ],
+        'minimalist-mono' => [
+            'bg' => 'ededed', 'accent' => '292929',
+            'frame' => 'asymmetric', 'pattern' => 'folio', 'layout' => 'editorial',
+            'emblem' => 'bars',
+        ],
+        'french-toile' => [
+            'bg' => 'e4eff1', 'surface' => 'f7fbff', 'accent' => '325975', 'ink' => '1e3647',
+            'frame' => 'scallop', 'pattern' => 'toile', 'layout' => 'pendant',
+            'emblem' => 'sprig', 'divider' => 'sprig',
+        ],
+        'photo-terracotta' => [
+            'bg' => 'efc9ac', 'surface' => 'fff0df',
+            'frame' => 'negative', 'pattern' => 'grain', 'layout' => 'editorial',
+            'emblem' => 'key', 'divider' => 'stamp',
+        ],
+        'floral-sakura' => [
+            'bg' => '210f14', 'surface' => '331720', 'accent' => 'efbd9c',
+            'frame' => 'faceted', 'pattern' => 'velvet', 'layout' => 'signature',
+            'emblem' => 'rose', 'divider' => 'candle',
+        ],
     ],
+    'layout' => 'crown',
     'styles' => [
         'adat-tradisional' => [
             'bg' => '29150f',

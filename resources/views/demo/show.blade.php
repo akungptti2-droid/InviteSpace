@@ -232,7 +232,7 @@
                 @if ($plan['decorations'])
                     <x-wedding-ornaments :theme="$theme" :plan="$plan" />
                 @endif
-                @if ($style['pattern'] !== 'line')
+                @if (!in_array($style['pattern'], ['line', 'kawung', 'folio'], true))
                     @foreach (['start', 'end'] as $edge)
                         <div class="border-spray {{ $edge }}" aria-hidden="true">
                             <x-theme-emblem :symbol="$style['divider']" :names="$displayCouple" />
@@ -240,9 +240,13 @@
                     @endforeach
                 @endif
                 <div class="crest">
-                    @foreach (['left','right'] as $wing)
-                        <x-theme-emblem :symbol="$style['emblem']" :names="$displayCouple" :class="$wing" />
-                    @endforeach
+                    @if ($style['opening'] === 'split')
+                        <x-theme-emblem :symbol="$style['emblem']" />
+                    @else
+                        @foreach (['left','right'] as $wing)
+                            <x-theme-emblem :symbol="$style['emblem']" :names="$displayCouple" :class="$wing" />
+                        @endforeach
+                    @endif
                 </div>
             </div>
             @if ($isIslamic)

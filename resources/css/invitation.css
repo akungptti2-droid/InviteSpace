@@ -32,7 +32,8 @@ html:not(.has-javanese) [lang=jv-Java] { display: none; }
     --size: 56.57px;
 }
 [data-pattern=star] {
-    --tile: repeating-conic-gradient(from 22.5deg,var(--trace) 0 2deg,transparent 2deg 45deg),linear-gradient(45deg,transparent 48%,var(--trace) 49% 51%,transparent 52%),linear-gradient(-45deg,transparent 48%,var(--trace) 49% 51%,transparent 52%);
+    --tile: linear-gradient(45deg,transparent 49%,var(--trace) 49% 51%,transparent 51%),linear-gradient(-45deg,transparent 49%,var(--trace) 49% 51%,transparent 51%);
+    --size: 36px;
 }
 [data-pattern=paper] {
     --tile: repeating-linear-gradient(0deg,transparent 0 22px,var(--trace) 23px 24px),radial-gradient(var(--trace) 1px,transparent 2px);
@@ -51,6 +52,37 @@ html:not(.has-javanese) [lang=jv-Java] { display: none; }
 }
 [data-pattern=stars] {
     --tile: radial-gradient(circle at 25% 50%,var(--trace) 2px,transparent 3px),radial-gradient(white 1px,transparent 1.5px);
+}
+[data-pattern=pearls] {
+    --tile: radial-gradient(circle at 50% 0,#fff1cf24,transparent 61%),linear-gradient(145deg,#ffffff0d,transparent 75%);
+    --size: 100%;
+}
+[data-pattern=lattice] {
+    --tile: radial-gradient(circle at 0 0,transparent 47%,var(--trace) 48% 50%,transparent 51%),
+            radial-gradient(circle at 100% 100%,transparent 47%,var(--trace) 48% 50%,transparent 51%);
+    --size: 32px;
+}
+[data-pattern=grid] {
+    --tile: linear-gradient(to right,var(--trace) 1px,transparent 1px),linear-gradient(var(--trace) 1px,transparent 1px);
+    --size: 16px;
+}
+[data-pattern=folio] {
+    --tile: linear-gradient(90deg,transparent 12%,var(--trace) 12% 12.4%,transparent 12.4%);
+    --size: 100%;
+}
+[data-pattern=toile] {
+    --tile: radial-gradient(ellipse at 0 50%,transparent 42%,var(--trace) 43% 46%,transparent 47%),
+            radial-gradient(ellipse at 100% 50%,transparent 42%,var(--trace) 43% 46%,transparent 47%),
+            radial-gradient(var(--trace) 9%,transparent 10%);
+    --size: 45px;
+}
+[data-pattern=grain] {
+    --tile: repeating-linear-gradient(90deg,var(--trace) 0 1px,transparent 1px 6px);
+    --size: 24px;
+}
+[data-pattern=velvet] {
+    --tile: repeating-linear-gradient(110deg,#0003,transparent 20%,#99233335 30%,#0002 50%);
+    --size: 100%;
 }
 .stationery { --trace: color-mix(in srgb,var(--foil) 10%,transparent); }
 .stationery,#invitationCover,#invitationCover>div,#invitationContent>section, .stationery footer {
@@ -153,7 +185,7 @@ html:not(.has-javanese) [lang=jv-Java] { display: none; }
 [data-frame=gothic] .portrait { border-radius: 50% 50% 3% 3%; box-shadow: 0 0 28px #d2784155; }
 [data-frame=bubble] .portrait {
     border: 5px solid white;
-    border-radius: 35% 35% 25% 25%;
+    border-radius: 999px;
     box-shadow: 5px 6px #ee788f;
 }
 [data-frame=square] :is(h1,h2,h3,strong,.font-editorial,.font-playfair),[data-frame=bubble] :is(h1,h2,h3,strong,.font-editorial,.font-playfair) { font-family: var(--body); letter-spacing: -.035em; }
@@ -208,6 +240,9 @@ html:not(.has-javanese) [lang=jv-Java] { display: none; }
 
 /* Kartu katalog dan editor */
 .theme-print {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -220,7 +255,7 @@ html:not(.has-javanese) [lang=jv-Java] { display: none; }
     padding: 5%;
     box-shadow: inset 0 0 0 5px var(--paper),inset 0 0 0 6px var(--foil);
 }
-.theme-print>svg { height: 16%; flex: none; color: var(--foil); }
+.theme-print .print-emblem { height: 16%; flex: none; color: var(--foil); }
 .theme-print .portrait { height: 57%; min-height: 0; flex-shrink: 1; }
 .theme-print strong { font-size: min(8cqw,6cqh); line-height: 1.15; }
 .theme-print>span,.theme-print small { font-size: min(3.6cqw,3cqh); }
@@ -346,10 +381,7 @@ body.stationery>div.fixed.top-0>div>div:first-child a { flex: none; }
 }
 .border-spray.end { right: 0; transform: scaleX(-1); }
 .border-spray.start { left: 0; }
-body:not([data-pattern=kawung]) .cover-stage:has([data-wedding-scene]) .border-spray.end { display: none; }
-[data-pattern=kawung] .border-spray { width: 16%; height: 60%; bottom: 18%; overflow: hidden; }
-[data-pattern=kawung] .border-spray svg { height: 100%; width: 340%; max-width: none; }
-[data-pattern=kawung] .border-spray.end svg { transform: scaleX(-1); }
+.cover-stage:has([data-wedding-scene]) .border-spray.end { display: none; }
 [data-pattern=kawung] .cover-stage .wedding-couple { bottom: 0; width: 17%; }
 [data-pattern=mist] .cover-stage:before {
     content: '';
@@ -414,21 +446,21 @@ body:not([data-pattern=kawung]) .cover-stage:has([data-wedding-scene]) .border-s
 }
 .gates .left { --travel: -102%; }
 .gates .right { --travel: 102%; }
-.gates svg {
+.gates [data-emblem] {
     position: absolute;
     top: 50%;
     width: 200%;
     max-width: none;
     transform: translateY(-50%);
 }
-.gates .right svg { right: 0; }
+.gates .right [data-emblem] { right: 0; }
 [data-pattern=songket] .gates>div {
     background-image: var(--tile);
     background-size: var(--size) var(--size);
     background-color: var(--paper);
 }
 [data-pattern=kawung] .gates>div { background: transparent; border: 0; }
-[data-pattern=kawung] .gates svg { filter: drop-shadow(0 4px 12px #000); }
+[data-pattern=kawung] .gates .wayang-art { filter: drop-shadow(0 4px 12px #000); }
 [data-pattern=kawung] .opening .crest { opacity: 0; }
 [data-pattern=kawung] .opening .cover-stage { animation: dim .85s both; }
 @keyframes dim {
@@ -451,4 +483,157 @@ body:not([data-pattern=kawung]) .cover-stage:has([data-wedding-scene]) .border-s
 @media (max-width:355px) {
     #bottomDock a { padding-inline: 4px; font-size: 9px; }
     body.stationery>div.fixed.top-0>div>div:first-child>span { display: none; }
+}
+
+/* Satu ilustrasi utuh untuk sampul, dua potongan saat tirai dibuka. */
+.theme-print .wayang-art { height: 20%; width: 48%; }
+.theme-print[data-frame=joglo] .portrait { height: 53%; }
+.theme-rule .wayang-art { height: auto; width: min(48%, 158px); }
+#invitationContent .wayang-art.venue-mark { width: 42%; }
+[data-pattern=kawung] .crest {
+    width: min(62%,58cqh);
+    bottom: 0;
+    filter: drop-shadow(0 2px 4px #160901);
+}
+[data-pattern=kawung] .cover-stage .portrait { height: 86%; position: relative; }
+[data-pattern=kawung] .cover-stage .portrait::after {
+    content: "";
+    position: absolute;
+    inset: 68% 0 0;
+    background: linear-gradient(transparent,#210e06e6);
+}
+.wayang-art { aspect-ratio: 3/2; }
+
+/* Bentuk khusus untuk pasangan kedua pada setiap kategori. */
+[data-frame=arch] .portrait {
+    border-radius: 50% 50% 5% 5% / 40% 40% 4% 4%;
+    outline: 3px dotted #f9e7cb;
+    outline-offset: 5px;
+}
+[data-frame=window] .portrait {
+    border: 4px double var(--foil);
+    border-radius: 50% 50% 30% 30% / 43% 43% 19% 19%;
+    box-shadow: 0 0 0 5px var(--panel),0 0 0 6px var(--foil);
+}
+[data-frame=pixel] .portrait {
+    border-radius: 0;
+    border: 4px solid #15142e;
+    box-shadow: 0 0 0 3px var(--foil),6px 7px 0 2px #ed6992;
+}
+[data-frame=asymmetric] .portrait {
+    border: none;
+    border-radius: 0 45% 0 0;
+    outline: 1px solid var(--foil);
+    outline-offset: 5px;
+}
+[data-frame=scallop] .portrait {
+    border-radius: 38% 38% 38% 38% / 16% 16% 16% 16%;
+    box-shadow: 0 0 0 4px var(--panel),0 0 0 5px var(--foil);
+}
+[data-frame=negative] .portrait {
+    border-radius: 2px;
+    border: solid #392620;
+    border-width: 7px 14px;
+    outline: 2px dashed #eedcc0;
+    outline-offset: -7px;
+}
+[data-frame=faceted] {
+    --cut: polygon(16% 0,84% 0,100% 13%,100% 87%,84% 100%,16% 100%,0 87%,0 13%);
+}
+[data-frame=faceted] .portrait { clip-path: var(--cut); padding: 3px; border-radius: 0; }
+
+/* Teks dan emblem mengikuti ruang kartu, termasuk pratinjau editor. */
+.theme-print .moon {
+    position: absolute;
+    width: 19%;
+    right: 7%;
+    top: 22%;
+    color: var(--foil);
+    transform: rotate(-16deg);
+}
+.theme-print[data-layout=signature] { padding-top: 18%; gap: 2.5%; }
+[data-layout=signature] strong { order: 1; }
+[data-layout=signature] .portrait { order: 2; height: 59%; margin-block: 2%; }
+[data-layout=signature] .print-emblem { order: 3; height: 14%; margin-top: -6%; z-index: 1; }
+[data-layout=signature] small { order: 4; }
+.theme-print[data-pattern=pearls] {
+    outline: 2px dotted #fff0ca9c;
+    outline-offset: -11px;
+    border-radius: 12%;
+}
+.theme-print[data-pattern=pearls] strong { font-style: italic; font-family: 'Cormorant Garamond',Georgia,serif; }
+.theme-print[data-pattern=velvet] .print-emblem { height: 19%; margin-top: -12%; }
+.theme-print[data-pattern=velvet] strong { letter-spacing: .025em; }
+.theme-print[data-layout=pendant] { gap: 3%; }
+[data-layout=pendant] .portrait { order: -1; height: 62%; margin: 7% auto 0; }
+[data-layout=pendant] .print-emblem {
+    z-index: 1;
+    height: 15%;
+    margin-top: -13%;
+    padding: 1%;
+    background: var(--paper);
+    border-radius: 50%;
+}
+[data-layout=pendant] strong { font-size: min(9cqw,6.3cqh); }
+[data-layout=pendant]::before,[data-layout=pendant]::after {
+    content: "";
+    position: absolute;
+    top: 18%;
+    height: 36%;
+    width: 1px;
+    background: linear-gradient(transparent,var(--foil),transparent);
+}
+[data-layout=pendant]::before { left: 8%; }
+[data-layout=pendant]::after { right: 8%; }
+.theme-print[data-layout=editorial] { align-items: flex-start; text-align: left; padding-left: 15%; }
+[data-layout=editorial] .print-emblem {
+    position: absolute;
+    bottom: 6%;
+    right: 6%;
+    width: 14%;
+    height: auto;
+}
+[data-layout=editorial] .portrait { height: 64%; margin: 6% 0 3%; }
+[data-layout=editorial]>span {
+    position: absolute;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    left: 5%;
+    bottom: 16%;
+}
+[data-layout=editorial] strong { max-width: 82%; }
+.theme-print[data-pattern=folio] strong {
+    font-family: var(--body);
+    font-weight: 500;
+    letter-spacing: -.04em;
+    font-size: min(9cqw,6cqh);
+}
+.theme-print[data-layout=arcade] {
+    font-family: 'Courier New',monospace;
+    box-shadow: inset 0 0 0 4px #152033,inset 0 0 0 7px var(--foil);
+}
+[data-layout=arcade] .portrait { order: -1; height: 56%; margin: 8% auto 3%; }
+[data-layout=arcade] .print-emblem {
+    position: absolute;
+    width: 26%;
+    right: 6%;
+    top: 50%;
+    filter: drop-shadow(3px 4px #161633);
+}
+[data-layout=arcade] strong { text-transform: uppercase; color: #ff97b3; text-shadow: 2px 2px #812b62; }
+[data-layout=arcade] small { border-block: 1px dashed currentColor; padding: 2% 5%; }
+.theme-print[data-pattern=stars] .print-emblem { height: 13%; }
+.theme-print[data-pattern=stars]::before,.theme-print[data-pattern=stars]::after {
+    content: "✦";
+    position: absolute;
+    font-size: 9cqw;
+    color: var(--foil);
+    z-index: 1;
+    animation: floating-star 3s ease-in-out infinite alternate;
+}
+.theme-print[data-pattern=stars]::before { left: 8%; top: 34%; }
+.theme-print[data-pattern=stars]::after { right: 10%; bottom: 29%; animation-delay: -1.6s; }
+@keyframes floating-star { to { transform: translateY(-6px) rotate(18deg); opacity: .6; } }
+@media (prefers-reduced-motion: reduce) {
+    .theme-print[data-pattern=stars]::before,.theme-print[data-pattern=stars]::after { animation: none; }
 }

@@ -5,7 +5,7 @@
     $tierBadgeStyle = match ($theme->minimumTier()) {
         'exclusive' => 'bg-ink text-gold border-gold/40',
         'eksklusif' => 'bg-forest text-ivory border-forest',
-        'premium' => 'bg-gold/15 text-gold-dark border-gold/30',
+        'premium' => 'bg-gold text-ink border-gold/30',
         default => 'bg-linen text-muted border-sand',
     };
 @endphp
