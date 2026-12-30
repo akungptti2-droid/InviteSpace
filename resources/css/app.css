@@ -796,6 +796,50 @@
     }
 }
 
+@keyframes card-float {
+    0%, 100% { transform: rotate(-4deg) translateY(0); }
+    50% { transform: rotate(-4deg) translateY(-6px); }
+}
+
+@keyframes card-shimmer {
+    0% { transform: translateX(-150%) skewX(-20deg); }
+    100% { transform: translateX(150%) skewX(-20deg); }
+}
+
+@keyframes card-reveal {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-theme-card] .template-print {
+        animation: card-float 4.5s ease-in-out infinite;
+        animation-delay: var(--card-float-delay, 0s);
+        will-change: transform;
+    }
+
+    [data-theme-card]:hover .template-print {
+        animation-play-state: paused;
+    }
+
+    [data-theme-card].theme-card-shimmer .template-preview::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+        transform: translateX(-150%) skewX(-20deg);
+        pointer-events: none;
+        animation: card-shimmer 0.8s linear var(--card-shimmer-delay, 8s) infinite;
+        will-change: transform;
+    }
+
+    .catalog-reveal {
+        opacity: 0;
+        animation: card-reveal 0.6s ease-out forwards;
+        animation-delay: var(--card-reveal-delay, 0s);
+    }
+}
+
 /* Custom animations */
 @keyframes flightTrail {
     to { stroke-dashoffset: -8; }

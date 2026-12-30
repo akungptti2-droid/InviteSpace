@@ -78,8 +78,10 @@
             {{-- Themes Grid --}}
             <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="landingThemesGrid">
                 @foreach ($allPreviewThemes as $index => $theme)
-                    <div class="landing-theme-item {{ $index >= 8 ? 'hidden' : '' }}" data-category="{{ $theme->category->slug }}" data-featured="{{ $index < 8 ? '1' : '0' }}">
-                        <x-theme-card :viewer-tier="$viewerTier" :theme="$theme" :liked="in_array($theme->id, $likedThemeIds)" />
+                    <div class="landing-theme-item catalog-reveal {{ $index >= 8 ? 'hidden' : '' }}" data-category="{{ $theme->category->slug }}" data-featured="{{ $index < 8 ? '1' : '0' }}" style="--card-reveal-delay: {{ ($index % 8) * 0.1 }}s;">
+                        <x-theme-card :viewer-tier="$viewerTier" :theme="$theme" :liked="in_array($theme->id, $likedThemeIds)"
+                                      :float-delay="$index * 0.3"
+                                      :shimmer-delay="8 + ($index % 4) * 2" />
                     </div>
                 @endforeach
             </div>

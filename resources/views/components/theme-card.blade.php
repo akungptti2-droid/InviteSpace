@@ -1,4 +1,4 @@
-@props(['theme', 'viewerTier', 'liked' => false])
+@props(['theme', 'viewerTier', 'liked' => false, 'floatDelay' => 0, 'shimmerDelay' => 8])
 
 @php
     $plan = $theme->minimumPlan();
@@ -13,15 +13,16 @@
 @endphp
 
 <article data-theme-card @if ($plan['cartoon']) data-theme-motion @endif
-         class="group flex h-full flex-col overflow-hidden rounded-[2rem] border border-[#E5DDD0] bg-white shadow-[0_12px_32px_-8px_rgba(44,62,53,0.12)] transition-all duration-500 ease-out hover:-translate-y-2 hover:shadow-[0_24px_48px_-12px_rgba(44,62,53,0.22)]"
-         data-category="{{ $theme->category->slug }}">
+         class="theme-card-shimmer group relative flex h-full flex-col overflow-hidden rounded-[2rem] border border-[#E5DDD0] bg-white shadow-[0_12px_32px_-8px_rgba(44,62,53,0.12)] transition-all duration-500 ease-out hover:-translate-y-2 hover:shadow-[0_24px_48px_-12px_rgba(44,62,53,0.22)]"
+         data-category="{{ $theme->category->slug }}"
+         style="--card-float-delay: {{ $floatDelay }}s; --card-shimmer-delay: {{ $shimmerDelay }}s;">
     <div class="template-preview relative {{ $bgClass }} transition-colors duration-500">
         <a href="{{ route('demo.show', $theme) }}" aria-label="Pratinjau {{ $theme->name }}" 
            class="template-print drop-shadow-[0_16px_28px_rgba(0,0,0,0.22)] group-hover:scale-105 group-hover:rotate-0 transition-all duration-700 ease-out">
             <x-theme-artwork :theme="$theme" :scatter="$plan['cartoon']" />
         </a>
         
-        <div class="absolute top-4 left-4 flex flex-col gap-2">
+        <div class="absolute top-4 left-4 z-10 flex flex-col gap-2">
             <span class="inline-flex items-center rounded-full bg-white/40 px-3 py-1.5 text-[10px] font-bold tracking-widest text-pine uppercase shadow-[0_4px_12px_rgba(0,0,0,0.05)] backdrop-blur-md border border-white/40">
                 {{ $plan['name'] }}
             </span>
@@ -30,7 +31,7 @@
         <button type="button"
                 aria-label="Simpan {{ $theme->name }} ke favorit" aria-pressed="{{ $liked ? 'true' : 'false' }}"
                 onclick="toggleThemeLike(this, '{{ route('themes.like', $theme) }}')"
-                class="absolute top-4 right-4 flex size-10 items-center justify-center rounded-full border shadow-sm backdrop-blur-md transition-all duration-300 {{ $liked ? 'text-pine border-gold bg-white/90' : 'text-muted border-transparent bg-white/60 hover:bg-white hover:text-pine' }}"
+                class="absolute top-4 right-4 z-10 flex size-10 items-center justify-center rounded-full border shadow-sm backdrop-blur-md transition-all duration-300 {{ $liked ? 'text-pine border-gold bg-white/90' : 'text-muted border-transparent bg-white/60 hover:bg-white hover:text-pine' }}"
                 title="Simpan ke Favorit">
             <svg class="size-4.5" viewBox="0 0 24 24" fill="{{ $liked ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/>
