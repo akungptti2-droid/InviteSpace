@@ -2,67 +2,84 @@
 
 @php
     $plan = $theme->minimumPlan();
+    $bgClass = match($theme->category->slug) {
+        'minimalis' => 'bg-[#F9F7F2]',
+        'floral' => 'bg-[#F2F5F2]',
+        'elegan-luxury' => 'bg-[#F7F4F0]',
+        'adat-tradisional' => 'bg-[#F9F4F0]',
+        'animasi-3d' => 'bg-[#F2F6F9]',
+        default => 'bg-linen',
+    };
 @endphp
 
 <article data-theme-card @if ($plan['cartoon']) data-theme-motion @endif
-         class="group flex h-full flex-col overflow-hidden rounded-2xl border border-sand/80 bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-sage hover:shadow-[0_10px_25px_-5px_rgba(0,0,0,0.1),0_8px_10px_-6px_rgba(0,0,0,0.1)]"
+         class="group flex h-full flex-col overflow-hidden rounded-[2rem] border border-[#E5DDD0] bg-white shadow-[0_12px_32px_-8px_rgba(44,62,53,0.12)] transition-all duration-500 ease-out hover:-translate-y-2 hover:shadow-[0_24px_48px_-12px_rgba(44,62,53,0.22)]"
          data-category="{{ $theme->category->slug }}">
-    <div class="template-preview">
-        <a href="{{ route('demo.show', $theme) }}" aria-label="Pratinjau {{ $theme->name }}" class="template-print group-hover:scale-[1.02] transition-transform duration-500">
+    <div class="template-preview relative {{ $bgClass }} transition-colors duration-500">
+        <a href="{{ route('demo.show', $theme) }}" aria-label="Pratinjau {{ $theme->name }}" 
+           class="template-print drop-shadow-[0_16px_28px_rgba(0,0,0,0.22)] group-hover:scale-105 group-hover:rotate-0 transition-all duration-700 ease-out">
             <x-theme-artwork :theme="$theme" :scatter="$plan['cartoon']" />
         </a>
-        <span class="absolute top-3 left-3 rounded-lg bg-surface/95 px-3 py-2 text-[10px] font-bold tracking-wider text-pine uppercase shadow-sm">
-            {{ $plan['name'] }}
-        </span>
+        
+        <div class="absolute top-4 left-4 flex flex-col gap-2">
+            <span class="inline-flex items-center rounded-full bg-white/40 px-3 py-1.5 text-[10px] font-bold tracking-widest text-pine uppercase shadow-[0_4px_12px_rgba(0,0,0,0.05)] backdrop-blur-md border border-white/40">
+                {{ $plan['name'] }}
+            </span>
+        </div>
+
         <button type="button"
                 aria-label="Simpan {{ $theme->name }} ke favorit" aria-pressed="{{ $liked ? 'true' : 'false' }}"
                 onclick="toggleThemeLike(this, '{{ route('themes.like', $theme) }}')"
-                class="absolute top-3 right-3 flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold shadow-sm hover:border-pine {{ $liked ? 'text-pine border-gold bg-ivory' : 'text-muted border-transparent bg-surface/95 hover:text-pine' }}"
+                class="absolute top-4 right-4 flex size-10 items-center justify-center rounded-full border shadow-sm backdrop-blur-md transition-all duration-300 {{ $liked ? 'text-pine border-gold bg-white/90' : 'text-muted border-transparent bg-white/60 hover:bg-white hover:text-pine' }}"
                 title="Simpan ke Favorit">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="{{ $liked ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="2">
+            <svg class="size-4.5" viewBox="0 0 24 24" fill="{{ $liked ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/>
             </svg>
-            <span data-like-count>{{ $theme->likes_count }}</span>
+            <span class="sr-only" data-like-count>{{ $theme->likes_count }}</span>
         </button>
     </div>
 
-    <div class="flex flex-1 flex-col p-5">
-        <div>
-            <div class="flex items-center justify-between gap-2 text-[11px] font-semibold text-muted">
-                <span class="text-pine">{{ $theme->category->name }}</span>
-                <span>{{ $theme->code }}</span>
-            </div>
-            <a href="{{ route('catalog.show', $theme) }}" class="block mt-1 min-h-[2.2rem] flex items-center group/title">
-                <h3 class="w-full truncate font-editorial text-[1.65rem] leading-[1.1] font-semibold text-pine transition group-hover/title:text-ink">
-                    {{ $theme->name }}
-                </h3>
-            </a>
-
-            @if ($theme->badge && !in_array($theme->badge, ['Eksklusif', 'Exclusive', 'Premium', 'Basic']))
-                <p class="mt-2 text-xs text-muted">{{ $theme->badge }}</p>
-            @endif
-            @unless ($theme->allowsTier($viewerTier))
-                <p class="mt-2 text-xs text-muted">Tersedia di paket {{ $plan['name'] }}</p>
-            @endunless
+    <div class="flex flex-1 flex-col p-6">
+        <div class="flex items-center justify-between gap-2 text-[11px] font-bold tracking-wider text-muted/80 uppercase">
+            <span class="text-gold">{{ $theme->category->name }}</span>
+            <span>{{ $theme->code }}</span>
         </div>
-        <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-5">
-            <div class="flex items-center gap-1" title="Palet Warna Tema">
+        
+        <a href="{{ route('catalog.show', $theme) }}" class="block mt-2 group/title">
+            <h3 class="font-editorial text-xl leading-snug font-semibold text-pine transition-colors duration-300 group-hover/title:text-gold">
+                {{ $theme->name }}
+            </h3>
+        </a>
+
+        @if ($theme->badge && !in_array($theme->badge, ['Eksklusif', 'Exclusive', 'Premium', 'Basic']))
+            <p class="mt-2 text-xs text-muted leading-relaxed line-clamp-1 italic">{{ $theme->badge }}</p>
+        @endif
+        
+        @unless ($theme->allowsTier($viewerTier))
+            <p class="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-muted/70">
+                <svg class="size-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 00-2.25 2.25z" />
+                </svg>
+                Tersedia di paket {{ $plan['name'] }}
+            </p>
+        @endunless
+
+        <div class="mt-6 flex items-center justify-between gap-4">
+            <div class="flex -space-x-1">
                 @foreach (($theme->color_palette ?? []) as $hex)
-                    <span class="w-4 h-4 rounded-full border border-black/15 shadow-2xs" style="background-color: {{ $hex }};"></span>
+                    <span class="size-5 rounded-full border-2 border-white shadow-sm ring-1 ring-black/5" style="background-color: {{ $hex }};"></span>
                 @endforeach
             </div>
-            <div class="text-right">
-                <span class="text-sm font-bold text-ink">{{ \App\Models\Package::priceLabel($plan['price']) }}</span>
-            </div>
+            <span class="text-base font-extrabold text-pine tracking-tight tabular-nums">{{ \App\Models\Package::priceLabel($plan['price']) }}</span>
         </div>
 
-        <div class="mt-4 pt-3.5 border-t border-linen grid grid-cols-2 gap-2">
+        <div class="mt-6 grid grid-cols-2 gap-3">
             <a href="{{ route('demo.show', $theme) }}"
-               aria-label="Pratinjau {{ $theme->name }}" class="secondary-action min-h-11 px-1 text-xs">
+               class="inline-flex h-11 items-center justify-center rounded-full border-2 border-sage/30 px-4 text-xs font-bold text-pine transition-all duration-300 hover:border-pine hover:bg-linen">
                 Pratinjau
             </a>
             <a href="{{ route('catalog.show', $theme) }}"
-               aria-label="Pilih desain {{ $theme->name }}" class="primary-action min-h-11 px-1 text-xs">
+               class="inline-flex h-11 items-center justify-center rounded-full bg-gradient-to-r from-[#2C3E35] to-[#3E584B] px-4 text-xs font-bold text-white shadow-[0_4px_12px_rgba(44,62,53,0.15)] transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_8px_20px_rgba(44,62,53,0.25)]">
                 Pilih Desain
             </a>
         </div>

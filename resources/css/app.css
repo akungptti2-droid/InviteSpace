@@ -385,7 +385,7 @@
         background: #22241f;
         transform: rotate(-8deg);
         box-shadow: 0 0 0 1px #bdb399, 0 0 0 2px #675f51, 0 0 0 3px #ded5c3,
-                    -7px 18px 25px -8px #29382d42, 0 6px 9px #29382d29;
+                    0 25px 50px -12px rgba(41, 56, 45, 0.45), 0 15px 25px -10px rgba(41, 56, 45, 0.35);
     }
 
     .invitation-phone::after {
@@ -518,10 +518,12 @@
         }
     }
 
-    .template-preview {
-        @apply relative isolate grid place-items-center overflow-hidden bg-linen;
-        aspect-ratio: 1;
-    }
+.template-preview {
+    @apply relative isolate grid place-items-center overflow-hidden;
+    aspect-ratio: 1.1;
+    background-color: var(--color-ivory);
+}
+
 
     [data-theme-card]:nth-child(even) > .template-preview,
     .landing-theme-item:nth-child(even) .template-preview {
@@ -551,13 +553,15 @@
         opacity: .22;
     }
 
-    .template-print {
-        @apply relative block w-[58%] rounded-sm;
-        aspect-ratio: 3 / 4;
-        margin-top: 6%;
-        transform: rotate(-5deg);
-        box-shadow: 0 12px 22px -7px rgb(41 56 45 / .32), 0 1px 4px rgb(41 56 45 / .2);
-    }
+.template-print {
+    @apply relative block w-[64%] rounded-lg;
+    aspect-ratio: 3 / 4;
+    margin-top: 8%;
+    transform: rotate(-4deg);
+    box-shadow: 0 25px 50px -12px rgba(41, 56, 45, 0.45), 0 10px 20px -6px rgba(41, 56, 45, 0.35);
+    background-color: var(--color-surface);
+}
+
 
     @media (prefers-reduced-motion: no-preference) {
         .template-print { transition: transform .5s ease; }
