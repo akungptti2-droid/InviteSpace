@@ -232,13 +232,13 @@
                 </div>
             </div>
 
-            {{-- Client Invitations Publishing & WebP Gallery Management --}}
+            {{-- Client Invitations Publishing & Gallery Management --}}
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                 <div class="lg:col-span-7 bg-white rounded-3xl border border-sand overflow-hidden">
                     <div class="p-6 border-b border-linen flex items-center justify-between">
                         <div>
                             <h2 class="font-editorial text-2xl font-semibold text-ink">Undangan Klien Terbit (/u/slug)</h2>
-                            <p class="text-xs text-muted mt-0.5">Kelola galeri WebP sesuai kuota paket, unduh QR SVG, dan ekspor RSVP CSV.</p>
+                            <p class="text-xs text-muted mt-0.5">Kelola galeri sesuai kuota paket, unduh QR SVG, dan ekspor RSVP CSV.</p>
                         </div>
                         <span class="px-3 py-1 rounded-full bg-linen text-xs font-semibold text-ink">{{ $invitations->count() }}</span>
                     </div>
@@ -274,8 +274,8 @@
                                 <x-invitation-editor :invitation="$inv" :themes="$themes" :packages="$packages" :music-catalog="$musicCatalog" />
                                 <div class="p-3.5 rounded-2xl bg-ivory/80 border border-sand space-y-2.5">
                                     <div class="flex items-center justify-between text-[11px]">
-                                        <span class="font-semibold text-ink">Galeri WebP ({{ $inv->galleries->count() }} / {{ $photoLimit }} foto)</span>
-                                        <span class="text-muted">Otomatis dikompres &le;1200px</span>
+                                        <span class="font-semibold text-ink">Galeri ({{ $inv->galleries->count() }} / {{ $photoLimit }} foto)</span>
+                                        <span class="text-muted">{{ $supportsWebp ? 'WebP hingga '.\App\Services\WebpImageService::MAX_DIMENSION.' px' : 'Format asli tanpa kompresi' }}</span>
                                     </div>
                                     @if ($inv->galleries->isNotEmpty())
                                         <div class="flex flex-wrap gap-2">

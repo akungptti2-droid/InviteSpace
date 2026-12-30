@@ -9,32 +9,36 @@ use RuntimeException;
 
 class WebpImageService
 {
-    public const MAX_WIDTH = 1200;
+    public const MAX_DIMENSION = 1200;
 
     public const QUALITY = 80;
 
-    /**
-     * Validate, resize (max width 1200px), and save uploaded image as WebP on public disk.
-     */
-    public function storeAsWebp(UploadedFile $file, string $directory, ?int $maxHeight = null): string
+    public function supportsWebp(): bool
     {
-        if (! function_exists('imagewebp')) {
-            throw new RuntimeException('Ekstensi PHP GD dengan dukungan WebP tidak tersedia.');
-        }
+        return extension_loaded('gd') && function_exists('imagewebp');
+    }
 
+    public function store(UploadedFile $file, string $directory): string
+    {
         $sourcePath = $file->getRealPath() ?: $file->getPathname();
         $imgInfo = @getimagesize($sourcePath);
-        $mime = is_array($imgInfo) && ! empty($imgInfo['mime'])
-            ? $imgInfo['mime']
-            : @mime_content_type($sourcePath);
-
-        $image = match ($mime) {
-            'image/jpeg', 'image/jpg' => @imagecreatefromjpeg($sourcePath),
-            'image/png' => @imagecreatefrompng($sourcePath),
-            'image/webp' => @imagecreatefromwebp($sourcePath),
-            default => null,
+        $decoder = match ($imgInfo[2] ?? null) {
+            IMAGETYPE_JPEG => 'imagecreatefromjpeg',
+            IMAGETYPE_PNG => 'imagecreatefrompng',
+            IMAGETYPE_WEBP => 'imagecreatefromwebp',
+            default => throw new RuntimeException('Format gambar tidak valid. Gunakan JPG, PNG, atau WebP.'),
         };
 
+        if (! $this->supportsWebp() || ! function_exists($decoder)) {
+            $path = $file->store($directory, 'public');
+            if ($path === false) {
+                throw new RuntimeException('Gagal menyimpan foto.');
+            }
+
+            return $path;
+        }
+
+        $image = @$decoder($sourcePath);
         if (! $image) {
             throw new RuntimeException('Format gambar tidak valid. Gunakan JPG, PNG, atau WebP.');
         }
@@ -42,7 +46,7 @@ class WebpImageService
         $origWidth = imagesx($image);
         $origHeight = imagesy($image);
 
-        $scale = min(1, self::MAX_WIDTH / $origWidth, ($maxHeight ?? $origHeight) / $origHeight);
+        $scale = min(1, self::MAX_DIMENSION / max($origWidth, $origHeight));
         if ($scale < 1) {
             $newWidth = max(1, (int) round($origWidth * $scale));
             $newHeight = max(1, (int) round($origHeight * $scale));

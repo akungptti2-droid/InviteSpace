@@ -65,8 +65,10 @@ class DashboardController extends Controller
         $categories = Category::orderBy('sort_order')->get();
 
         $recentWishes = RsvpWish::with(['invitation', 'theme'])->latest()->take(20)->get();
+        $supportsWebp = $this->webpService->supportsWebp();
 
         return view('dashboard.index', compact(
+            'supportsWebp',
             'stats',
             'orders',
             'availableOrders',
@@ -353,7 +355,7 @@ class DashboardController extends Controller
     private function storeCoupleCover(UploadedFile $photo, ?string $oldPath): string
     {
         try {
-            $path = $this->webpService->storeAsWebp($photo, 'couple-covers', maxHeight: WebpImageService::MAX_WIDTH);
+            $path = $this->webpService->store($photo, 'couple-covers');
         } catch (RuntimeException $exception) {
             throw ValidationException::withMessages(['cover_photo' => $exception->getMessage()]);
         }
@@ -497,18 +499,18 @@ class DashboardController extends Controller
             }
 
             try {
-                $webpPath = $this->webpService->storeAsWebp($request->file('photo'), 'galleries/'.$invitation->id);
+                $photoPath = $this->webpService->store($request->file('photo'), 'galleries/'.$invitation->id);
             } catch (RuntimeException $e) {
                 return back()->withErrors(['photo' => $e->getMessage()]);
             }
 
             $invitation->galleries()->create([
-                'file_path_webp' => $webpPath,
+                'file_path_webp' => $photoPath,
                 'caption' => $request->input('caption') ?: 'Momen Bahagia '.$invitation->couple_names,
                 'sort_order' => $invitation->galleries()->max('sort_order') + 1,
             ]);
 
-            return back()->with('dashboard_success', 'Foto berhasil dikonversi ke WebP dan ditambahkan ke galeri '.$invitation->couple_names.'.');
+            return back()->with('dashboard_success', 'Foto berhasil ditambahkan ke galeri '.$invitation->couple_names.'.');
         });
     }
 

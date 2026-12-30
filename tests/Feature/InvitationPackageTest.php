@@ -6,6 +6,7 @@ use App\Models\Invitation;
 use App\Models\Package;
 use App\Models\Theme;
 use App\Models\User;
+use App\Services\WebpImageService;
 use Database\Seeders\InviteSpaceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -131,6 +132,60 @@ class InvitationPackageTest extends TestCase
         $this->get('/u/nadia-rafi')->assertOk()->assertSee($template)->assertDontSee($path);
         $this->actingAs($this->admin)->get('/dashboard')->assertOk()->assertSee('Foto Mempelai / Cover')
             ->assertSee('Ganti Foto Mempelai')->assertSee($url)->assertSee('name="cover_photo"', false);
+    }
+
+    public function test_cover_and_gallery_keep_original_files_when_webp_conversion_is_unavailable(): void
+    {
+        $disk = Storage::fake('public');
+        if (function_exists('imagewebp')) {
+            $this->partialMock(WebpImageService::class)->shouldReceive('supportsWebp')->andReturn(false);
+        }
+
+        $jpeg = file_get_contents(public_path('images/real/couple-classic.jpg'));
+        $webp = file_get_contents(public_path('images/templates/is-min-02/cover.webp'));
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+
+        $invitation = $this->publish('basic', [
+            'cover_photo' => UploadedFile::fake()->createWithContent('pasangan.jpg', $jpeg),
+        ]);
+        $original = $invitation->cover_photo_path;
+        $this->assertStringEndsWith('.jpg', $original);
+        $this->assertSame($jpeg, $disk->get($original));
+
+        $this->patch('/dashboard/invitations/mira-tito', [
+            'cover_photo' => UploadedFile::fake()->createWithContent('baru.webp', $webp),
+        ])->assertSessionHasNoErrors();
+        $replacement = $invitation->refresh()->cover_photo_path;
+        $disk->assertMissing($original);
+        $this->assertStringEndsWith('.webp', $replacement);
+        $this->assertSame($webp, $disk->get($replacement));
+
+        $this->post('/dashboard/invitations/mira-tito/gallery', [
+            'photo' => UploadedFile::fake()->createWithContent('rusak.png', 'invalid'),
+        ])->assertSessionHasErrors(['photo' => 'Format gambar tidak valid. Gunakan JPG, PNG, atau WebP.']);
+
+        $this->post('/dashboard/invitations/mira-tito/gallery', [
+            'photo' => UploadedFile::fake()->createWithContent('momen.png', $png),
+        ])->assertSessionHasNoErrors()->assertSessionHas('dashboard_success', 'Foto berhasil ditambahkan ke galeri Tito & Mira.');
+        $galleryPath = $invitation->galleries()->sole()->file_path_webp;
+        $this->assertStringEndsWith('.png', $galleryPath);
+        $this->assertSame($png, $disk->get($galleryPath));
+        $this->get('/u/mira-tito')->assertOk()->assertSee($disk->url($replacement))->assertSee($disk->url($galleryPath));
+        $this->actingAs($this->admin)->get('/dashboard')->assertOk()->assertSee('Format asli tanpa kompresi');
+    }
+
+    public function test_portrait_gallery_photo_is_resized_to_webp_when_supported(): void
+    {
+        $disk = Storage::fake('public');
+        $invitation = $this->publish('basic');
+
+        $this->post('/dashboard/invitations/mira-tito/gallery', [
+            'photo' => UploadedFile::fake()->image('momen.png', 900, 1800),
+        ])->assertSessionHasNoErrors();
+
+        $path = $invitation->galleries()->sole()->file_path_webp;
+        $this->assertStringEndsWith('.webp', $path);
+        $this->assertSame([600, 1200, IMAGETYPE_WEBP], array_slice(getimagesize($disk->path($path)), 0, 3));
     }
 
     public function test_template_cover_is_independent_of_gallery_and_replacement_removes_only_the_previous_upload(): void
