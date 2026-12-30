@@ -17,12 +17,12 @@
     $isAdat = $theme->category->slug === 'adat-tradisional';
     $surfaceBorder = $theme->is_dark ? 'rgba(255,255,255,0.12)' : 'rgba(28,25,23,0.10)';
     $mutedColor = $theme->is_dark ? 'rgba(247,241,227,0.74)' : 'rgba(28,25,23,0.68)';
-    $music = $activeMusic ?? $theme->music_profile;
-    $musicGroups = collect($musicCatalog)->groupBy('group');
+    $music = $isClient ? $activeMusic : $theme->music_profile;
+    $musicGroups = collect($musicCatalog)->groupBy('group', true);
 
     $legacy = $isClient && $invitation->legacy_package;
     $allowLoveStory = $legacy && $package->allow_love_story;
-    $allowMusic = $plan['music'];
+    $allowMusic = $plan['music'] && $music !== null;
     $allowGift = $plan['gift'] && (!$isClient || !empty($invitation->bank_accounts_json) || $invitation->qris_path);
     $allowRsvp = !$legacy || $package->allow_rsvp;
     $maxLocations = $legacy ? $package->location_limit : 2;
@@ -229,7 +229,7 @@
                 <div class="portrait">
                     <img src="{{ $coverPhoto }}" alt="{{ $displayCouple }}" class="object-cover object-top">
                 </div>
-                @if ($plan['decorations'])
+                @if ($plan['decorations'] && ($style['cover_ornaments'] ?? true))
                     <x-wedding-ornaments :theme="$theme" :plan="$plan" />
                 @endif
                 @if (!in_array($style['pattern'], ['line', 'kawung', 'folio'], true))
@@ -263,7 +263,7 @@
                         Tanpa mengurangi rasa hormat, kami mengundang Anda hadir merayakan hari bahagia kami.
                     </p>
 
-                    @if ($allowMusic)
+                    @if ($allowMusic && ($style['cover_ornaments'] ?? true))
                     <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-medium mt-3 mb-4 bg-white/12 border border-white/20 text-white/90">
                         <span>♫</span>
                         <span id="coverTrackLabel">{{ $music['title'] }} — {{ $music['artist'] }}</span>
@@ -727,8 +727,7 @@
             <div id="ytDemoMount" class="w-full h-full"></div>
             <div id="offlineSynthOverlay" class="hidden absolute inset-0 bg-ink/90 flex-col items-center justify-center text-center p-3">
                 <span class="text-2xl text-gold">♫</span>
-                <p class="text-xs font-semibold text-white mt-1">Mode Instrumen Offline</p>
-                <p class="text-[10px] text-ivory/65 mt-0.5">Memutar audio instrumen bawaan</p>
+                <p class="text-xs font-semibold text-white mt-1">Musik latar</p>
             </div>
         </div>
 
@@ -855,7 +854,7 @@
                 drawerPlayBtn.textContent = isLoading ? 'Memuat...' : (isPlaying ? '❚❚ Jeda' : '▶ Putar');
             }
             if (offlineOverlay) {
-                const isOfflineMode = type === 'synth';
+                const isOfflineMode = type !== 'youtube';
                 offlineOverlay.classList.toggle('hidden', !isOfflineMode);
                 offlineOverlay.classList.toggle('flex', isOfflineMode);
             }

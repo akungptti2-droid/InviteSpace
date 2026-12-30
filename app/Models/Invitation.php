@@ -34,6 +34,7 @@ class Invitation extends Model
         'love_story_json',
         'bank_accounts_json',
         'music_preset',
+        'music_path',
         'allow_youtube_music',
         'moderate_wishes',
         'status',
@@ -139,7 +140,7 @@ class Invitation extends Model
     {
         $plan = $this->rules();
 
-        return (! $plan['music'] && filled($this->music_preset))
+        return (! $plan['music'] && (filled($this->music_preset) || filled($this->music_path)))
             || (! $plan['gift'] && ($this->bank_accounts_json || $this->qris_path));
     }
 
@@ -194,24 +195,24 @@ class Invitation extends Model
             ->translatedFormat('l, d F Y');
     }
 
-    public function resolvedMusicProfile(): array
+    public function resolvedMusicProfile(): ?array
     {
-        $catalog = Theme::musicCatalog();
-
-        if (! $this->legacy_package && isset($catalog[$this->music_preset])) {
-            return $catalog[$this->music_preset];
+        if (! $this->rules()['music'] || $this->music_preset === 'none') {
+            return null;
         }
 
-        $themePreset = $this->theme?->music_preset;
-        if (filled($themePreset) && isset($catalog[$themePreset])) {
-            return $catalog[$themePreset];
+        if ($this->music_preset === 'custom' && $this->music_path) {
+            return [
+                'preset' => 'custom',
+                'type' => 'audio',
+                'title' => 'MP3 Pilihan',
+                'artist' => $this->couple_names,
+                'subtitle' => 'Musik pilihan mempelai',
+                'group' => 'Musik undangan',
+                'url' => Storage::disk('public')->url($this->music_path),
+            ];
         }
 
-        // 2. Fallback untuk undangan lama yang belum dikunci musik template-nya.
-        $themeCategory = $this->theme?->category?->slug;
-
-        return $themeCategory === 'adat-tradisional'
-            ? $catalog['gamelan-pelog']
-            : $catalog['canon-in-d'];
+        return Theme::musicCatalog()[$this->music_preset] ?? $this->theme->music_profile;
     }
 }

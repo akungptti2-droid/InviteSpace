@@ -811,7 +811,8 @@
             this.ytInitStarted = false;
             this.ytLoadedVideoId = null;
             this.usedFallbackVideo = false;
-            this.activeMode = 'youtube';
+            this.audio = null;
+            this.activeMode = this.getCurrentTrack().type;
             this.fallbackActive = false;
 
             this.isPlaying = false;
@@ -960,14 +961,14 @@
                 })
                 .catch(() => {
                     this.ytInitStarted = false;
-                    if (this.wantPlaying) {
+                    if (this.wantPlaying && this.getCurrentTrack().type === 'youtube') {
                         this.activateOfflineFallback();
                     }
                 });
         }
 
         handleYouTubeStateChange(event) {
-            if (!window.YT || !window.YT.PlayerState) return;
+            if (this.getCurrentTrack().type !== 'youtube' || !window.YT || !window.YT.PlayerState) return;
             const PS = window.YT.PlayerState;
 
             if (event.data === PS.PLAYING) {
@@ -1003,6 +1004,7 @@
         }
 
         handleYouTubeError() {
+            if (this.getCurrentTrack().type !== 'youtube') return;
             this.clearWatchdog();
             if (!this.wantPlaying) {
                 return;
@@ -1035,7 +1037,7 @@
             this.clearWatchdog();
             const track = this.getCurrentTrack();
             this.activeMode = 'synth';
-            this.fallbackActive = track.type === 'youtube';
+            this.fallbackActive = track.type !== 'synth';
             this.isLoading = false;
             this.isPlaying = true;
             this.synth.setVolume(this.volumePercent);
@@ -1101,9 +1103,41 @@
             }
         }
 
+        async playAudio(track) {
+            this.pauseYouTubeQuietly();
+            this.synth.stop();
+            this.activeMode = 'audio';
+            this.fallbackActive = false;
+            const audio = this.audio ??= new Audio(track.url);
+            audio.loop = true;
+            audio.volume = this.volumePercent / 100;
+            this.isLoading = true;
+            this.emitState();
+
+            try {
+                await audio.play();
+                if (audio !== this.audio || !this.wantPlaying) return;
+                this.isLoading = false;
+                this.isPlaying = true;
+                this.emitState();
+            } catch (error) {
+                if (audio !== this.audio || !this.wantPlaying || error.name === 'AbortError') return;
+                if (track.synth_preset && error.name !== 'NotAllowedError') {
+                    this.activateOfflineFallback();
+                } else {
+                    this.stop();
+                }
+            }
+        }
+
         start() {
             const track = this.getCurrentTrack();
             this.wantPlaying = true;
+
+            if (track.type === 'audio') {
+                this.playAudio(track);
+                return;
+            }
 
             if (track.type === 'synth' || !track.youtube_id) {
                 this.pauseYouTubeQuietly();
@@ -1137,6 +1171,7 @@
             this.isLoading = false;
             this.isPlaying = false;
             this.synth.stop();
+            this.audio?.pause();
             this.pauseYouTubeQuietly();
             this.emitState();
         }
@@ -1152,6 +1187,7 @@
         setVolume(percent) {
             this.volumePercent = Math.max(0, Math.min(100, Number(percent) || 0));
             this.synth.setVolume(this.volumePercent);
+            if (this.audio) this.audio.volume = this.volumePercent / 100;
             if (this.ytPlayer && this.ytReady) {
                 try {
                     this.ytPlayer.setVolume(this.volumePercent);
@@ -1167,7 +1203,12 @@
             const shouldPlay = autoStart || this.wantPlaying || this.isPlaying;
             this.clearWatchdog();
             this.synth.stop();
+            this.audio?.pause();
+            this.audio = null;
+            this.pendingPlay = false;
+            this.isPlaying = false;
             this.preset = newPreset;
+            this.activeMode = this.getCurrentTrack().type;
             this.usedFallbackVideo = false;
             this.fallbackActive = false;
 

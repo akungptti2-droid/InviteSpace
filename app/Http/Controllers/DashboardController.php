@@ -297,9 +297,17 @@ class DashboardController extends Controller
     /** @param list<string> $otherFields */
     private function invitationOptions(Request $request, array $plan, array $otherFields, ?Invitation $invitation = null): array
     {
+        $presets = [...array_keys(Theme::musicCatalog()), 'none'];
+        if ($invitation?->music_path || $request->hasFile('music_file')) {
+            $presets[] = 'custom';
+        }
+
         $rules = [
             'cover_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.(config('packages.image_mb') * 1024)],
-            'music_preset' => $plan['music'] ? ['nullable', Rule::in(array_keys(Theme::musicCatalog()))] : ['prohibited'],
+            'music_preset' => $plan['music'] ? ['nullable', 'string', Rule::in($presets)] : ['prohibited'],
+            'music_file' => $plan['music']
+                ? ['nullable', 'file', 'extensions:mp3', 'mimetypes:audio/mpeg,audio/mp3', 'max:10240']
+                : ['prohibited'],
             'bank' => ['nullable', 'required_with:number,holder', 'string', 'max:60'],
             'number' => ['nullable', 'required_with:bank,holder', 'digits_between:4,40'],
             'holder' => ['nullable', 'required_with:bank,number', 'string', 'max:100'],
@@ -315,6 +323,9 @@ class DashboardController extends Controller
         $values = $request->validate($rules, [
             'cover_photo.max' => 'Ukuran foto mempelai maksimal '.config('packages.image_mb').' MB.',
             'cover_photo.*' => 'Gunakan foto mempelai berformat JPG, PNG, atau WebP.',
+            'music_file.prohibited' => Package::unlockMessage('music'),
+            'music_file.max' => 'Ukuran lagu maksimal 10 MB.',
+            'music_file.*' => 'Gunakan file audio MP3 yang valid hingga 10 MB.',
             'music_preset.prohibited' => Package::unlockMessage('music'),
             'music_preset.in' => 'Silakan pilih musik dari daftar yang tersedia.',
             'prohibited' => Package::unlockMessage('gift'),
@@ -330,6 +341,16 @@ class DashboardController extends Controller
         }
         if (array_key_exists('music_preset', $values)) {
             $options['music_preset'] = $values['music_preset'];
+        }
+        if (isset($values['music_file'])) {
+            $path = $values['music_file']->storeAs('invitation-music', Str::uuid().'.mp3', 'public');
+            if (! $path) {
+                throw ValidationException::withMessages(['music_file' => 'Lagu gagal disimpan. Silakan coba kembali.']);
+            }
+
+            DB::afterRollBack(fn () => Storage::disk('public')->delete($path));
+            $options['music_path'] = $path;
+            $options['music_preset'] = 'custom';
         }
         if (array_key_exists('bank', $values)) {
             $accounts = $invitation?->bank_accounts_json ?? [];
@@ -400,11 +421,13 @@ class DashboardController extends Controller
                 $invitation->order?->update(['status' => 'selesai']);
             }
             $options = $this->invitationOptions($request, $plan, ['theme_id', 'publish', 'remove_locked'], $invitation);
+            $oldMusic = $invitation->music_path;
             $oldQris = $invitation->qris_path;
             $invitation->fill($options);
             if ($request->boolean('publish') && $request->boolean('remove_locked')) {
                 if (! $plan['music']) {
                     $invitation->music_preset = null;
+                    $invitation->music_path = null;
                     $invitation->allow_youtube_music = false;
                 }
                 if (! $plan['gift']) {
@@ -422,6 +445,9 @@ class DashboardController extends Controller
                 $invitation->order?->update(['theme_id' => $theme->id]);
             }
 
+            if ($oldMusic && $oldMusic !== $invitation->music_path && dirname($oldMusic) === 'invitation-music') {
+                DB::afterCommit(fn () => Storage::disk('public')->delete($oldMusic));
+            }
             if ($oldQris && $oldQris !== $invitation->qris_path) {
                 DB::afterCommit(fn () => Storage::disk('public')->delete($oldQris));
             }

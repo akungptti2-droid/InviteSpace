@@ -137,6 +137,7 @@ class Theme extends Model
      *     youtube_id: ?string,
      *     fallback_youtube_id: ?string,
      *     synth_preset: string,
+     *     url?: string,
      * }>
      */
     public static function musicCatalog(): array
@@ -296,6 +297,18 @@ class Theme extends Model
                 'fallback_youtube_id' => 'FcOctsNXyjk',
                 'synth_preset' => 'moonlight-nocturne',
             ],
+            'gending-jawa' => [
+                'preset' => 'gending-jawa',
+                'title' => 'Gending Jawa',
+                'artist' => 'Gamelan InviteSpace',
+                'subtitle' => 'Instrumen Jawa',
+                'group' => 'Instrumen Latar (Offline)',
+                'type' => 'audio',
+                'url' => asset('audio/gending-jawa.mp3'),
+                'youtube_id' => null,
+                'fallback_youtube_id' => null,
+                'synth_preset' => 'gamelan-pelog',
+            ],
             'gamelan-pelog' => [
                 'preset' => 'gamelan-pelog',
                 'title' => 'Gending Kebo Giro Lembut',
@@ -334,18 +347,18 @@ class Theme extends Model
      *     youtube_id: ?string,
      *     fallback_youtube_id: ?string,
      *     synth_preset: string,
+     *     url?: string,
      * }
      */
     public function getMusicProfileAttribute(): array
     {
         $catalog = self::musicCatalog();
 
-        // 1. Prioritas mutlak: musik yang dikunci 1-ke-1 per template di kolom DB.
-        if (filled($this->music_preset) && isset($catalog[$this->music_preset])) {
-            return $catalog[$this->music_preset];
+        $preset = config('invitation-themes.variants')[$this->artwork_style]['default_music'] ?? $this->music_preset;
+        if (isset($catalog[$preset])) {
+            return $catalog[$preset];
         }
 
-        // 2. Fallback untuk data lama yang belum diisi music_preset: pilih per kategori.
         $categorySlug = $this->category?->slug ?? 'minimalis';
 
         $presetKey = match ($categorySlug) {

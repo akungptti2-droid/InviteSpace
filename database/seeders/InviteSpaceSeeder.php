@@ -249,7 +249,7 @@ class InviteSpaceSeeder extends Seeder
                 'badge' => 'Best Seller',
                 'artwork_style' => 'adat-joglo',
                 'thumbnail_image' => '/images/real/indo-bride-headpiece.jpg',
-                'music_preset' => 'menikahimu-kahitna',
+                'music_preset' => 'gending-jawa',
                 'bg_color' => '#231710',
                 'surface_color' => '#2E1F16',
                 'accent_color' => '#D6A85C',

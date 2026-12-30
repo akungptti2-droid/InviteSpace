@@ -2,6 +2,7 @@
 
 return [
     'variants' => [
+        'adat-joglo' => ['cover_ornaments' => false, 'default_music' => 'gending-jawa'],
         'adat-songket' => ['identity' => 'minang', 'layout' => 'signature'],
         'luxury-champagne' => [
             'bg' => '3c2928', 'surface' => '513935', 'accent' => 'ffe5bc',

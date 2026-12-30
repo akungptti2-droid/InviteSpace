@@ -36,7 +36,7 @@
                         <div id="previewFrame" class="w-[270px] sm:w-[300px] rounded-[42px] bg-ink p-2.5 phone-shadow transition-all duration-300">
                             <div class="relative aspect-[9/16] rounded-[34px] overflow-hidden">
                                 <x-theme-artwork :theme="$theme" />
-                                @if ($plan['decorations'])
+                                @if ($plan['decorations'] && ($theme->identity()['cover_ornaments'] ?? true))
                                     <x-wedding-ornaments :plan="$plan" :theme="$theme" />
                                 @endif
                             </div>
@@ -146,7 +146,7 @@
                         @if ($plan['music'])
                         @php
                             $music = $theme->music_profile;
-                            $musicGroups = collect($musicCatalog)->groupBy('group');
+                            $musicGroups = collect($musicCatalog)->groupBy('group', true);
                         @endphp
                         <div class="mt-4 p-4 rounded-2xl bg-linen/70 border border-sand space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -334,7 +334,7 @@
             <div id="ytDetailMount" class="w-full h-full"></div>
             <div id="detailOfflineOverlay" class="hidden absolute inset-0 bg-ink/90 flex-col items-center justify-center text-center p-3">
                 <span class="text-2xl text-gold">♫</span>
-                <p class="text-xs font-semibold text-white mt-1">Mode Instrumen Offline</p>
+                <p class="text-xs font-semibold text-white mt-1">Musik latar</p>
             </div>
         </div>
 
@@ -412,7 +412,7 @@
             drawerPlayBtn.textContent = isLoading ? 'Memuat...' : (isPlaying ? '❚❚ Jeda' : '▶ Putar');
         }
         if (offlineOverlay) {
-            const isOfflineMode = type === 'synth';
+            const isOfflineMode = type !== 'youtube';
             offlineOverlay.classList.toggle('hidden', !isOfflineMode);
             offlineOverlay.classList.toggle('flex', isOfflineMode);
         }

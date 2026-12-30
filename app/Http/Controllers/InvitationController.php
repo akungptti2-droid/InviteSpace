@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Invitation;
 use App\Models\Package;
 use App\Models\RsvpWish;
-use App\Models\Theme;
 use App\Services\QrCodeSvgService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -61,7 +60,6 @@ class InvitationController extends Controller
 
         $groomName = $invitation->groom_name;
         $brideName = $invitation->bride_name;
-        $musicCatalog = Theme::musicCatalog();
         $music = $invitation->resolvedMusicProfile();
 
         return view('demo.show', [
@@ -77,7 +75,7 @@ class InvitationController extends Controller
             'rsvpStats' => $rsvpStats,
             'groomName' => $groomName,
             'brideName' => $brideName,
-            'musicCatalog' => $musicCatalog,
+            'musicCatalog' => $music ? [$music['preset'] => $music] : [],
             'activeMusic' => $music,
         ]);
     }

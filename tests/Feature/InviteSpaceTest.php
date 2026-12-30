@@ -195,7 +195,8 @@ class InviteSpaceTest extends TestCase
         $this->assertSame('akad-payung-teduh', $minimalistTheme->music_profile['preset']);
         $this->assertSame('Payung Teduh', $minimalistTheme->music_profile['artist']);
         $this->assertSame('sepanjang-hidup-maher-zain', $islamicTheme->music_profile['preset']);
-        $this->assertSame('menikahimu-kahitna', $adatTheme->music_profile['preset']);
+        $adatTheme->music_preset = 'menikahimu-kahitna';
+        $this->assertSame('gending-jawa', $adatTheme->music_profile['preset']);
         $this->assertSame('kita-bikin-romantis-maliq', $pixelTheme->music_profile['preset']);
 
         $this->get("/demo/{$minimalistTheme->slug}")

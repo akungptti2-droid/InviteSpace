@@ -382,7 +382,6 @@ body.stationery>div.fixed.top-0>div>div:first-child a { flex: none; }
 .border-spray.end { right: 0; transform: scaleX(-1); }
 .border-spray.start { left: 0; }
 .cover-stage:has([data-wedding-scene]) .border-spray.end { display: none; }
-[data-pattern=kawung] .cover-stage .wedding-couple { bottom: 0; width: 17%; }
 [data-pattern=mist] .cover-stage:before {
     content: '';
     position: absolute;

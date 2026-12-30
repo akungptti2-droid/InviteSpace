@@ -10,11 +10,25 @@
         <label class="block font-semibold">Musik latar
             <select name="music_preset" class="{{ $fieldClass }}">
                 <option value="">Musik bawaan tema</option>
+                <option value="none" @selected($invitation?->music_preset === 'none')>Tanpa Musik</option>
+                @if ($invitation?->music_path)
+                    <option value="custom" @selected($invitation->music_preset === 'custom')>MP3 tersimpan</option>
+                @endif
                 @foreach ($musicCatalog as $key => $track)
-                    <option value="{{ $key }}" @selected($invitation?->music_preset === $key)>{{ $track['title'] }} — {{ $track['artist'] }}</option>
+                    <option value="{{ $key }}" @selected($invitation?->music_preset === $key)>
+                        {{ match ($key) {
+                            'gending-jawa' => 'Gending Jawa (Default tema Jawa)',
+                            'canon-in-d' => 'Instrumental Romantis — '.$track['title'],
+                            default => $track['title'].' — '.$track['artist'],
+                        } }}
+                    </option>
                 @endforeach
             </select>
         </label>
+        <label class="mt-2 block font-semibold">Unggah MP3 sendiri (opsional)
+            <input type="file" name="music_file" accept=".mp3,audio/mpeg" class="{{ $fieldClass }}">
+        </label>
+        <p class="mt-1 text-xs text-muted">Maksimal 10 MB. Unggahan baru mengganti MP3 tersimpan dan langsung menjadi musik latar.</p>
     </fieldset>
     @endif
     @if (!$plan || $plan['gift'])

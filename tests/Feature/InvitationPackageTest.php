@@ -153,6 +153,64 @@ class InvitationPackageTest extends TestCase
             ->assertDontSee('data-puppet')->assertDontSee('class="mountain"', false);
     }
 
+    public function test_joglo_uses_local_music_and_a_clean_cover_unless_music_is_overridden(): void
+    {
+        $this->publish('exclusive', [], 'joglo-kencana-jawa');
+        $this->assertFileExists(public_path('audio/gending-jawa.mp3'));
+        foreach (['/design/joglo-kencana-jawa', '/demo/joglo-kencana-jawa', '/u/mira-tito'] as $url) {
+            $this->get($url)->assertOk()->assertSee('images/themes/jawa-wayang.png')
+                ->assertSee('Sugeng Rawuh')->assertSee('gending-jawa.mp3')
+                ->assertDontSee('wedding-bloom')->assertDontSee('data-wedding-scene')
+                ->assertDontSee('wedding-couple')->assertDontSee('wedding-rings');
+        }
+
+        $this->get('/dashboard')->assertOk()->assertSee('Gending Jawa (Default tema Jawa)')
+            ->assertSee('Instrumental Romantis')->assertSee('Tanpa Musik')->assertSee('name="music_file"', false);
+        $this->patch('/dashboard/invitations/mira-tito', ['music_preset' => 'canon-in-d'])->assertSessionHasNoErrors();
+        $this->get('/u/mira-tito')->assertSee('Canon in D Major')->assertDontSee('gending-jawa.mp3');
+        $this->patch('/dashboard/invitations/mira-tito', ['music_preset' => 'none'])->assertSessionHasNoErrors();
+        $this->get('/u/mira-tito')->assertOk()->assertDontSee('wedding-music.js')->assertDontSee('musicPlayerDrawer');
+    }
+
+    public function test_uploaded_mp3_can_be_muted_reselected_and_replaced(): void
+    {
+        $disk = Storage::fake('public');
+        $audio = file_get_contents(public_path('audio/gending-jawa.mp3'));
+        $invitation = $this->publish('premium', [
+            'music_file' => UploadedFile::fake()->createWithContent('lagu.mp3', $audio)->size(10240),
+        ]);
+        $original = $invitation->music_path;
+        $disk->assertExists($original);
+        $this->get('/u/mira-tito')->assertOk()->assertSee(basename($original));
+
+        $url = '/dashboard/invitations/mira-tito';
+        $this->patch($url, ['music_preset' => 'none'])->assertSessionHasNoErrors();
+        $this->get('/u/mira-tito')->assertDontSee(basename($original))->assertDontSee('wedding-music.js');
+        $this->patch($url, ['music_preset' => 'custom'])->assertSessionHasNoErrors();
+        $this->get('/u/mira-tito')->assertSee(basename($original));
+        $this->patch($url, ['music_file' => new UploadedFile(public_path('audio/gending-jawa.mp3'), 'baru.mp3', test: true)])
+            ->assertSessionHasNoErrors();
+        $disk->assertMissing($original);
+        $disk->assertExists($invitation->refresh()->music_path);
+        $this->get('/u/mira-tito')->assertSee(basename($invitation->music_path));
+    }
+
+    public function test_music_rejects_invalid_and_oversize_files_and_unavailable_tracks(): void
+    {
+        $disk = Storage::fake('public');
+        $this->publish('premium');
+        $url = '/dashboard/invitations/mira-tito';
+        $this->patch($url, ['music_preset' => 'custom'])->assertSessionHasErrors('music_preset');
+        foreach ([
+            UploadedFile::fake()->create('palsu.mp3', 10, 'text/plain'),
+            UploadedFile::fake()->create('lagu.wav', 32, 'audio/mpeg'),
+            UploadedFile::fake()->create('besar.mp3', 10241, 'audio/mpeg'),
+        ] as $file) {
+            $this->patch($url, ['music_file' => $file])->assertSessionHasErrors('music_file');
+        }
+        $disk->assertDirectoryEmpty('invitation-music');
+    }
+
     public function test_uploaded_cover_is_resized_and_used_only_on_its_own_invitation(): void
     {
         $disk = Storage::fake('public');
@@ -328,7 +386,11 @@ class InvitationPackageTest extends TestCase
         $target = $this->orderData('exclusive', 'pixel-love-adventure');
         $this->patch($url, ['package_id' => $target['package_id'], 'legacy_package' => true, 'personal' => true])
             ->assertSessionHasErrors(['package_id', 'legacy_package', 'personal']);
-        $this->patch($url, ['bank' => 'Bank Melati', 'music_preset' => 'canon-in-d'])->assertSessionHasErrors(['bank', 'music_preset']);
+        $this->patch($url, [
+            'bank' => 'Bank Melati',
+            'music_preset' => 'canon-in-d',
+            'music_file' => UploadedFile::fake()->create('lagu.mp3', 16, 'audio/mpeg'),
+        ])->assertSessionHasErrors(['bank', 'music_preset', 'music_file']);
         $this->patch($url.'/package', ['package_id' => $target['package_id']])->assertForbidden();
         $this->actingAs(User::factory()->create())->patch($url, [])->assertForbidden();
         $this->actingAs($this->admin)->patch($url, ['publish' => 1, 'theme_id' => $target['theme_id']])->assertSessionHasErrors('theme_id');
