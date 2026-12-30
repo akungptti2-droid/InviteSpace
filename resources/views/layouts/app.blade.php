@@ -36,28 +36,15 @@
             <div class="h-18 flex items-center justify-between gap-4">
                 {{-- Brand Logo --}}
                 <a href="{{ route('home') }}" class="flex items-center gap-3 group">
-                    <div class="w-10 h-10 rounded-xl bg-forest text-ivory flex items-center justify-center shadow-sm group-hover:bg-ink transition">
-                        <svg class="w-5 h-5 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                            <path d="M3 8l9 6 9-6" stroke-linecap="round" stroke-linejoin="round"/>
-                            <rect x="3" y="5" width="18" height="14" rx="2.5"/>
-                            <path d="M12 11.5c1.1-1.3 2.8-.6 2.4.8-.3 1.1-2.4 2.5-2.4 2.5s-2.1-1.4-2.4-2.5c-.4-1.4 1.3-2.1 2.4-.8z" fill="currentColor" stroke="none"/>
-                        </svg>
-                    </div>
-                    <div class="leading-tight">
-                        <span class="font-editorial text-2xl font-semibold tracking-tight text-ink block">Invite<span class="text-gold">Space</span></span>
-                        <span class="text-[10px] uppercase tracking-[0.2em] text-muted block -mt-0.5">Digital Invitations</span>
-                    </div>
+                    <x-brand-logo class="text-2xl sm:text-3xl" />
                 </a>
 
                 {{-- Desktop Navigation --}}
-                <nav class="hidden lg:flex items-center gap-7 text-sm font-medium text-muted">
+                <nav class="hidden lg:flex items-center gap-4 xl:gap-7 text-sm font-medium text-muted">
                     <a href="{{ route('home') }}" class="hover:text-ink transition {{ request()->routeIs('home') ? 'text-ink font-semibold' : '' }}">Beranda</a>
-                    <a href="{{ route('catalog.index') }}" class="hover:text-ink transition flex items-center gap-1.5 {{ request()->routeIs('catalog.*') ? 'text-ink font-semibold' : '' }}">
-                        Katalog Desain
-                        <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-gold/15 text-gold-dark font-semibold">16+</span>
-                    </a>
+                    <a href="{{ route('catalog.index') }}" class="hover:text-ink transition {{ request()->routeIs('catalog.*') ? 'text-ink font-semibold' : '' }}">Desain</a>
                     <a href="{{ route('home') }}#fitur" class="hover:text-ink transition">Fitur</a>
-                    <a href="{{ route('home') }}#harga" class="hover:text-ink transition">Paket Harga</a>
+                    <a href="{{ route('home') }}#harga" class="hover:text-ink transition">Harga</a>
                     <a href="{{ route('home') }}#faq" class="hover:text-ink transition">FAQ</a>
                     <a href="{{ route('dashboard.index') }}" class="hover:text-ink transition {{ request()->routeIs('dashboard.*') ? 'text-ink font-semibold' : '' }}">
                         @auth Dashboard @else Masuk @endauth
@@ -89,9 +76,9 @@
         {{-- Mobile Navigation Drawer --}}
         <div id="mobileMenu" class="hidden lg:hidden border-t border-sand bg-white px-4 py-4 space-y-2 shadow-lg">
             <a href="{{ route('home') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('home') ? 'bg-linen text-ink font-semibold' : 'text-muted hover:bg-ivory' }}">Beranda</a>
-            <a href="{{ route('catalog.index') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('catalog.*') ? 'bg-linen text-ink font-semibold' : 'text-muted hover:bg-ivory' }}">Katalog Desain</a>
+            <a href="{{ route('catalog.index') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('catalog.*') ? 'bg-linen text-ink font-semibold' : 'text-muted hover:bg-ivory' }}">Desain</a>
             <a href="{{ route('home') }}#fitur" class="block px-3 py-2 rounded-lg text-sm font-medium text-muted hover:bg-ivory">Fitur Unggulan</a>
-            <a href="{{ route('home') }}#harga" class="block px-3 py-2 rounded-lg text-sm font-medium text-muted hover:bg-ivory">Paket Harga</a>
+            <a href="{{ route('home') }}#harga" class="block px-3 py-2 rounded-lg text-sm font-medium text-muted hover:bg-ivory">Harga</a>
             <a href="{{ route('home') }}#faq" class="block px-3 py-2 rounded-lg text-sm font-medium text-muted hover:bg-ivory">FAQ</a>
             <a href="{{ route('dashboard.index') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('dashboard.*') ? 'bg-linen text-ink font-semibold' : 'text-muted hover:bg-ivory' }}">@auth Dashboard @else Masuk @endauth</a>
             <div class="pt-3 border-t border-sand flex flex-col gap-2">

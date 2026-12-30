@@ -1,31 +1,9 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source(none);
 @import './invitation.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
+@source '../js/**/*.js';
 @source '../views/**/*.blade.php';
-
-@font-face {
-    font-family: 'Cormorant Garamond';
-    src: url('/fonts/cormorant.woff2') format('woff2');
-    font-weight: 400 700;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Cormorant Garamond';
-    src: url('/fonts/cormorant-italic.woff2') format('woff2');
-    font-weight: 400 700;
-    font-style: italic;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Plus Jakarta Sans';
-    src: url('/fonts/plus-jakarta.woff2') format('woff2');
-    font-weight: 400 800;
-    font-display: swap;
-}
 
 @theme {
     --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
@@ -34,6 +12,8 @@
     --font-cinzel: 'Cinzel', Georgia, serif;
 
     --color-pine: #2C3E35;
+    --color-forest: var(--color-pine);
+    --color-gold-dark: #89662e;
     --color-sage: #31473E;
     --color-soft: #C8D1BE;
     --color-ivory: #F7F5ED;
@@ -305,7 +285,7 @@
         aspect-ratio: 2/3;
         left: -11%;
         top: -31%;
-        background: center / contain no-repeat url('/images/botanical.webp');
+        background: center / contain no-repeat url('/images/botanical.svg');
         opacity: .11;
         transform: rotate(135deg);
         filter: blur(7px) grayscale(.6);
@@ -404,7 +384,7 @@
         content: '';
         position: absolute;
         z-index: -1;
-        background: url('/images/botanical.webp') center / contain no-repeat;
+        background: url('/images/botanical.svg') center / contain no-repeat;
         width: 84%;
         aspect-ratio: 2/3;
     }
@@ -525,15 +505,14 @@
 }
 
 
-    [data-theme-card]:nth-child(even) > .template-preview,
-    .landing-theme-item:nth-child(even) .template-preview {
+    .catalog-reveal:nth-child(even) [data-theme-card] > .template-preview {
         background-color: color-mix(in srgb, var(--color-gold) 20%, var(--color-ivory));
     }
 
     .template-preview::before, .botanical-panel::before {
         content: '';
         @apply pointer-events-none absolute -z-10;
-        background: url('/images/botanical.webp') center / contain no-repeat;
+        background: url('/images/botanical.svg') center / contain no-repeat;
         width: 66%;
         aspect-ratio: 2 / 3;
         right: -22%;
@@ -797,13 +776,13 @@
 }
 
 @keyframes card-float {
-    0%, 100% { transform: rotate(-4deg) translateY(0); }
-    50% { transform: rotate(-4deg) translateY(-6px); }
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -9px; }
 }
 
 @keyframes card-shimmer {
     0% { transform: translateX(-150%) skewX(-20deg); }
-    100% { transform: translateX(150%) skewX(-20deg); }
+    26%, 100% { transform: translateX(150%) skewX(-20deg); }
 }
 
 @keyframes card-reveal {
@@ -815,27 +794,28 @@
     [data-theme-card] .template-print {
         animation: card-float 4.5s ease-in-out infinite;
         animation-delay: var(--card-float-delay, 0s);
-        will-change: transform;
     }
 
-    [data-theme-card]:hover .template-print {
+    [data-theme-card]:is(:hover, :focus-within) .template-print {
         animation-play-state: paused;
     }
 
-    [data-theme-card].theme-card-shimmer .template-preview::before {
+    [data-theme-card].theme-card-shimmer .template-preview::after {
         content: "";
         position: absolute;
         inset: 0;
         background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
         transform: translateX(-150%) skewX(-20deg);
         pointer-events: none;
-        animation: card-shimmer 0.8s linear var(--card-shimmer-delay, 8s) infinite;
-        will-change: transform;
+        animation: card-shimmer 4.8s linear var(--card-shimmer-delay, .6s) infinite;
     }
 
-    .catalog-reveal {
+    .catalog-reveal.awaiting-reveal {
         opacity: 0;
-        animation: card-reveal 0.6s ease-out forwards;
+    }
+
+    .catalog-reveal.is-revealed {
+        animation: card-reveal 0.6s ease-out backwards;
         animation-delay: var(--card-reveal-delay, 0s);
     }
 }

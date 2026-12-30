@@ -149,10 +149,10 @@
             @if ($themes->isNotEmpty())
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     @foreach ($themes as $index => $theme)
-                        <div class="catalog-reveal" style="--card-reveal-delay: {{ ($index % 8) * 0.1 }}s;">
+                        <div class="catalog-reveal" style="--card-reveal-delay: {{ ($index % 4) * 0.09 }}s;">
                             <x-theme-card :viewer-tier="$viewerTier" :theme="$theme" :liked="in_array($theme->id, $likedThemeIds)"
-                                          :float-delay="$index * 0.3"
-                                          :shimmer-delay="8 + ($index % 4) * 2" />
+                                          :float-delay="-($index % 4) * 0.6"
+                                          :shimmer-delay="0.6 + ($index % 4) * 0.35" />
                         </div>
                     @endforeach
                 </div>

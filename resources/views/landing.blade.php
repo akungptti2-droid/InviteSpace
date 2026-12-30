@@ -39,7 +39,7 @@
                          alt="Pasangan pengantin berbusana putih dan krem dengan buket bunga lili" fetchpriority="high" class="size-full object-cover">
                 </div>
 
-                <img class="hero-flowers" src="{{ asset('images/botanical.webp') }}" alt="" width="1024" height="1536">
+                <img class="hero-flowers" src="{{ asset('images/botanical.svg') }}" alt="" width="1024" height="1536">
                 @if ($heroMain)
                     <a href="{{ route('demo.show', $heroMain) }}" class="invitation-phone animate-float"
                         aria-label="Buka contoh undangan {{ $heroMain->couple_names }}">
@@ -76,12 +76,12 @@
             </div>
 
             {{-- Themes Grid --}}
-            <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="landingThemesGrid">
+            <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="landingThemesGrid">
                 @foreach ($allPreviewThemes as $index => $theme)
-                    <div class="landing-theme-item catalog-reveal {{ $index >= 8 ? 'hidden' : '' }}" data-category="{{ $theme->category->slug }}" data-featured="{{ $index < 8 ? '1' : '0' }}" style="--card-reveal-delay: {{ ($index % 8) * 0.1 }}s;">
+                    <div class="landing-theme-item catalog-reveal {{ $index >= 8 ? 'hidden' : '' }}" data-category="{{ $theme->category->slug }}" data-featured="{{ $index < 8 ? '1' : '0' }}" style="--card-reveal-delay: {{ ($index % 4) * 0.09 }}s;">
                         <x-theme-card :viewer-tier="$viewerTier" :theme="$theme" :liked="in_array($theme->id, $likedThemeIds)"
-                                      :float-delay="$index * 0.3"
-                                      :shimmer-delay="8 + ($index % 4) * 2" />
+                                      :float-delay="-($index % 4) * 0.6"
+                                      :shimmer-delay="0.6 + ($index % 4) * 0.35" />
                     </div>
                 @endforeach
             </div>
@@ -135,7 +135,7 @@
     </section>
 
     <section class="steps section-space relative isolate overflow-hidden bg-pine text-ivory">
-        <img src="{{ asset('images/botanical.webp') }}" class="pointer-events-none absolute -top-28 -right-20 -z-10 w-80 rotate-180 opacity-20" alt="" loading="lazy">
+        <img src="{{ asset('images/botanical.svg') }}" class="pointer-events-none absolute -top-28 -right-20 -z-10 w-80 rotate-180 opacity-20" alt="" loading="lazy">
         <div class="site-width">
             <x-section-heading label="Cara kerja">Tiga langkah menuju <em>hari bahagia</em></x-section-heading>
             <ol class="mt-12 grid gap-8 md:grid-cols-3 md:gap-12">

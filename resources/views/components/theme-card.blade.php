@@ -1,4 +1,4 @@
-@props(['theme', 'viewerTier', 'liked' => false, 'floatDelay' => 0, 'shimmerDelay' => 8])
+@props(['theme', 'viewerTier', 'liked' => false, 'floatDelay' => 0, 'shimmerDelay' => 0.5])
 
 @php
     $plan = $theme->minimumPlan();
@@ -18,7 +18,7 @@
          style="--card-float-delay: {{ $floatDelay }}s; --card-shimmer-delay: {{ $shimmerDelay }}s;">
     <div class="template-preview relative {{ $bgClass }} transition-colors duration-500">
         <a href="{{ route('demo.show', $theme) }}" aria-label="Pratinjau {{ $theme->name }}" 
-           class="template-print drop-shadow-[0_16px_28px_rgba(0,0,0,0.22)] group-hover:scale-105 group-hover:rotate-0 transition-all duration-700 ease-out">
+           class="template-print drop-shadow-[0_16px_28px_rgba(0,0,0,0.22)] transition-all duration-700 ease-out">
             <x-theme-artwork :theme="$theme" :scatter="$plan['cartoon']" />
         </a>
         
@@ -40,14 +40,14 @@
         </button>
     </div>
 
-    <div class="flex flex-1 flex-col p-6">
+    <div class="@container flex flex-1 flex-col p-5">
         <div class="flex items-center justify-between gap-2 text-[11px] font-bold tracking-wider text-muted/80 uppercase">
             <span class="text-gold">{{ $theme->category->name }}</span>
             <span>{{ $theme->code }}</span>
         </div>
         
         <a href="{{ route('catalog.show', $theme) }}" class="block mt-2 group/title">
-            <h3 class="font-editorial text-xl leading-snug font-semibold text-pine transition-colors duration-300 group-hover/title:text-gold">
+            <h3 class="font-editorial whitespace-nowrap text-[min(1.25rem,8.5cqi)] tracking-tight leading-snug font-semibold text-pine transition-colors duration-300 group-hover/title:text-gold">
                 {{ $theme->name }}
             </h3>
         </a>
